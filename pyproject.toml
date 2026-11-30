@@ -1,0 +1,136 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "easi-cv"
+version = "0.1.0"
+description = "GPU-native sliced inference for high-resolution object detection in pure PyTorch"
+readme = "README.pypi.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Raj Chaudhary" }]
+keywords = [
+  "computer-vision",
+  "sliced-inference",
+  "sahi",
+  "pytorch",
+  "cuda",
+  "object-detection",
+  "small-object-detection",
+  "high-resolution",
+  "tiled-inference",
+  "yolo",
+  "ultralytics",
+  "rt-detr",
+  "detr",
+  "torchvision",
+  "transformers",
+  "aerial-imagery",
+  "drone",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Image Processing",
+  "Typing :: Typed",
+]
+dependencies = ["torch>=2.2", "torchvision>=0.17"]
+
+[project.optional-dependencies]
+ultralytics = ["ultralytics>=8.3"]
+sahi = ["sahi>=0.12"]
+supervision = ["supervision>=0.20"]
+transformers = ["transformers>=4.45"]
+# Compiled CPU merge (easi.postprocess.NUMBA_MERGE): same boxes bit for bit, several times faster.
+fast = ["numba>=0.59"]
+benchmarks = ["easi-cv[ultralytics,sahi,supervision,transformers]", "pycocotools>=2.0"]
+all = ["easi-cv[ultralytics,sahi,supervision,transformers,fast]"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.4", "numba>=0.59"]
+
+[project.urls]
+Homepage = "https://github.com/RajChaudhary01/EASI"
+Issues = "https://github.com/RajChaudhary01/EASI/issues"
+Documentation = "https://github.com/RajChaudhary01/EASI/blob/main/docs/README.md"
+Changelog = "https://github.com/RajChaudhary01/EASI/blob/main/CHANGELOG.md"
+Benchmarks = "https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/easi"]
+
+[tool.hatch.build.targets.sdist]
+# An explicit list, so other local files never reach PyPI. Untracked files inside a listed folder
+# are still picked up: build from a clean checkout. tests/ imports from benchmarks/ and scripts/.
+only-include = [
+  "src/easi",
+  "tests",
+  "benchmarks",
+  "scripts",
+  "examples",
+  "docs/QUICKSTART.md",
+  "docs/OPTIONS.md",
+  "docs/MIGRATION.md",
+  "docs/THREADS.md",
+  "docs/benchmarks",
+  # linked by scripts/make_results.py, checked in tests
+  "docs/assets/speed-1080p.svg",
+  "docs/assets/speed-4k.svg",
+  "docs/assets/speed-8k.svg",
+  "docs/assets/speed-fps.svg",
+  "CHANGELOG.md",
+  "CITATION.cff",
+  "CONTRIBUTING.md",
+  "README.md",
+  "README.pypi.md",
+  "LICENSE",
+  "pyproject.toml",
+]
+exclude = [
+  "scripts/export_public.py",
+  "scripts/public/**",
+]
+
+[tool.coverage.run]
+# Coverage cannot trace Numba-compiled kernels, so this file reads as almost unrun even
+# though tests/test_postprocess.py checks it bit for bit against the torch merge.
+omit = ["*/easi/_numba_merge.py"]
+
+[tool.mypy]
+python_version = "3.10"
+
+[[tool.mypy.overrides]]
+# Optional or untyped dependencies.
+module = ["torchvision.*", "numba.*", "transformers.*", "ultralytics.*", "supervision.*", "sahi.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-local-folder = ["conftest"]
+
+[tool.pyright]
+# Tests import benchmark helpers via sys.path; let the editor resolve them too.
+extraPaths = ["benchmarks"]
+typeCheckingMode = "off"  # Pylance's own default; this section only adds the path
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["torch_merge_only: runs once, on the torch merge (spies on its internals)"]
+# easi._numba_merge hides this warning itself, but pytest resets warning filters per test. No
+# category: naming numba.NumbaWarning would import numba, which may be missing or unusable.
+filterwarnings = ["ignore:.*Code running in object mode"]

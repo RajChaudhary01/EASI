@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="773" viewBox="0 0 840 773" role="img" aria-label="EASI needs less time per 4K frame. yolov5nu 22.5 vs 49.4 ms; yolov8n 23.3 vs 50.2 ms; yolov10n 23.3 vs 48.7 ms; yolo11n 23.0 vs 51.9 ms; yolo12n 26.2 vs 57.1 ms; yolo26n 24.0 vs 48.7 ms; yolo11s 36.9 vs 66.2 ms; yolo11m 76.0 vs 110.5 ms; yolo11x 173.3 vs 227.5 ms; rtdetr-l 139.9 vs 165.0 ms; Faster R-CNN R50 552.0 vs 606.5 ms; RetinaNet R50 415.6 vs 474.2 ms; FCOS R50 519.7 vs 596.1 ms; RT-DETR R50 (HF) 265.7 vs 372.9 ms; DETR R50 (HF) 294.6 vs 658.8 ms">
+<rect x="0.5" y="0.5" width="839" height="772" rx="14" fill="#fcfcfb" stroke="#dcdbd6"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<text x="28" y="46" font-size="25" font-weight="800" fill="#0b0b0b" text-anchor="start">EASI needs less time per 4K frame</text>
+<text x="28" y="74" font-size="16" font-weight="400" fill="#52514e" text-anchor="start">Shorter blue bar = bigger saving. Each bar is scaled to that model’s next fastest library.</text>
+<rect x="28" y="97" width="12" height="12" rx="3" fill="#1f4fd8"/>
+<text x="47" y="108" font-size="15" font-weight="600" fill="#52514e" text-anchor="start">EASI’s time</text>
+<rect x="150" y="97" width="12" height="12" rx="3" fill="#e6e8ee"/>
+<text x="169" y="108" font-size="15" font-weight="600" fill="#52514e" text-anchor="start">Next fastest library’s time (full bar)</text>
+<text x="580" y="138" font-size="13" font-weight="700" fill="#52514e" text-anchor="end">EASI ms</text>
+<text x="660" y="138" font-size="13" font-weight="700" fill="#52514e" text-anchor="end">Other ms</text>
+<text x="812" y="138" font-size="13" font-weight="700" fill="#52514e" text-anchor="end">EASI is faster</text>
+<path d="M28 150H812" stroke="#dcdbd6"/>
+<text x="28" y="174" font-size="15" font-weight="800" fill="#0b0b0b" text-anchor="start">Ultralytics YOLO, nano</text>
+<text x="28" y="201" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolov5nu</text>
+<rect x="190" y="187" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 187h132.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-132.6z" fill="#1f4fd8"/>
+<text x="580" y="201" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">22.5</text>
+<text x="660" y="201" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">49.4</text>
+<text x="812" y="201" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.20×</text>
+<text x="28" y="230" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolov8n</text>
+<rect x="190" y="216" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 216h135.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-135.2z" fill="#1f4fd8"/>
+<text x="580" y="230" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">23.3</text>
+<text x="660" y="230" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">50.2</text>
+<text x="812" y="230" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.15×</text>
+<text x="28" y="259" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolov10n</text>
+<rect x="190" y="245" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 245h139.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-139.5z" fill="#1f4fd8"/>
+<text x="580" y="259" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">23.3</text>
+<text x="660" y="259" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">48.7</text>
+<text x="812" y="259" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.09×</text>
+<text x="28" y="288" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolo11n</text>
+<rect x="190" y="274" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 274h128.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-128.9z" fill="#1f4fd8"/>
+<text x="580" y="288" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">23.0</text>
+<text x="660" y="288" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">51.9</text>
+<text x="812" y="288" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.26×</text>
+<text x="28" y="317" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolo12n</text>
+<rect x="190" y="303" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 303h133.7a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-133.7z" fill="#1f4fd8"/>
+<text x="580" y="317" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">26.2</text>
+<text x="660" y="317" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">57.1</text>
+<text x="812" y="317" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.18×</text>
+<text x="28" y="346" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolo26n</text>
+<rect x="190" y="332" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 332h143.8a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-143.8z" fill="#1f4fd8"/>
+<text x="580" y="346" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">24.0</text>
+<text x="660" y="346" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">48.7</text>
+<text x="812" y="346" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.03×</text>
+<path d="M28 366H812" stroke="#dcdbd6"/>
+<text x="28" y="390" font-size="15" font-weight="800" fill="#0b0b0b" text-anchor="start">Ultralytics, larger</text>
+<text x="28" y="417" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolo11s</text>
+<rect x="190" y="403" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 403h163.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-163.2z" fill="#1f4fd8"/>
+<text x="580" y="417" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">36.9</text>
+<text x="660" y="417" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">66.2</text>
+<text x="812" y="417" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.79×</text>
+<text x="28" y="446" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolo11m</text>
+<rect x="190" y="432" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 432h202.3a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-202.3z" fill="#1f4fd8"/>
+<text x="580" y="446" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">76.0</text>
+<text x="660" y="446" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">110.5</text>
+<text x="812" y="446" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.45×</text>
+<text x="28" y="475" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">yolo11x</text>
+<rect x="190" y="461" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 461h224.5a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-224.5z" fill="#1f4fd8"/>
+<text x="580" y="475" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">173.3</text>
+<text x="660" y="475" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">227.5</text>
+<text x="812" y="475" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.31×</text>
+<text x="28" y="504" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">rtdetr-l</text>
+<rect x="190" y="490" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 490h250.4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-250.4z" fill="#1f4fd8"/>
+<text x="580" y="504" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">139.9</text>
+<text x="660" y="504" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">165.0</text>
+<text x="812" y="504" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.18×</text>
+<path d="M28 524H812" stroke="#dcdbd6"/>
+<text x="28" y="548" font-size="15" font-weight="800" fill="#0b0b0b" text-anchor="start">torchvision and Hugging Face</text>
+<text x="28" y="575" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">Faster R-CNN R50</text>
+<rect x="190" y="561" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 561h269.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-269.0z" fill="#1f4fd8"/>
+<text x="580" y="575" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">552.0</text>
+<text x="660" y="575" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">606.5</text>
+<text x="812" y="575" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.10×</text>
+<text x="28" y="604" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">RetinaNet R50</text>
+<rect x="190" y="590" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 590h258.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-258.9z" fill="#1f4fd8"/>
+<text x="580" y="604" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">415.6</text>
+<text x="660" y="604" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">474.2</text>
+<text x="812" y="604" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.14×</text>
+<text x="28" y="633" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">FCOS R50</text>
+<rect x="190" y="619" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 619h257.6a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-257.6z" fill="#1f4fd8"/>
+<text x="580" y="633" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">519.7</text>
+<text x="660" y="633" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">596.1</text>
+<text x="812" y="633" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.15×</text>
+<text x="28" y="662" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">RT-DETR R50 (HF)</text>
+<rect x="190" y="648" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 648h209.8a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-209.8z" fill="#1f4fd8"/>
+<text x="580" y="662" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">265.7</text>
+<text x="660" y="662" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">372.9</text>
+<text x="812" y="662" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">1.40×</text>
+<text x="28" y="691" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start">DETR R50 (HF)</text>
+<rect x="190" y="677" width="300" height="18" rx="4" fill="#e6e8ee"/>
+<path d="M190 677h130.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-130.2z" fill="#1f4fd8"/>
+<text x="580" y="691" font-size="16" font-weight="800" fill="#0b0b0b" text-anchor="end">294.6</text>
+<text x="660" y="691" font-size="16" font-weight="400" fill="#52514e" text-anchor="end">658.8</text>
+<text x="812" y="691" font-size="17" font-weight="800" fill="#1f4fd8" text-anchor="end">2.24×</text>
+<text x="28" y="733" font-size="13" font-weight="400" fill="#52514e" text-anchor="start">One 4K frame from CPU memory. RTX 3090, FP16, 640 px tiles, batch 16, same weights.</text>
+<text x="28" y="752" font-size="13" font-weight="400" fill="#52514e" text-anchor="start">Next fastest = best of obss/sahi, supervision and Ultralytics tile (Ultralytics models only).</text>
+</g>
+</svg>

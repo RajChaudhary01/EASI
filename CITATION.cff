@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "EASI: Edge-Aware Sliced Inference"
+type: software
+authors:
+  - family-names: Chaudhary
+    given-names: Raj
+version: 0.1.0
+date-released: 2026-11-30
+repository-code: "https://github.com/RajChaudhary01/EASI"
+license: Apache-2.0
+abstract: >-
+  GPU-native sliced (tiled) inference for high-resolution object detection in pure PyTorch.
+  EASI slices a frame on the device, runs any detector on the tiles in batches and fuses
+  boxes cut by tile edges. For small object detection in drone, aerial and satellite imagery.
+keywords:
+  - sliced inference
+  - tiled inference
+  - small object detection
+  - object detection
+  - high-resolution images
+  - aerial imagery
+  - PyTorch
+  - YOLO
+  - SAHI

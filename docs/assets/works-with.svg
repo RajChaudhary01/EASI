@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1256" height="642" viewBox="-20 -10 1256 642" role="img" aria-label="Works with Ultralytics YOLO and RT-DETR, torchvision, Hugging Face Transformers or your own callable; easi.predict returns Detections">
+<defs>
+<filter id="lift" x="-4%" y="-6%" width="112%" height="120%"><feDropShadow dx="7" dy="11" stdDeviation="9" flood-color="#14224a" flood-opacity="0.32"/></filter>
+<filter id="soft" x="-8%" y="-15%" width="120%" height="160%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#14224a" flood-opacity="0.30"/></filter>
+<linearGradient id="hot"><stop offset="0" stop-color="#1f4fd8"/><stop offset="1" stop-color="#1f4fd8"/></linearGradient>
+<linearGradient id="best"><stop offset="0" stop-color="#1f4fd8"/><stop offset="1" stop-color="#1f4fd8"/></linearGradient>
+</defs>
+<rect x="0.5" y="0.5" width="1199" height="585" rx="18" fill="#fcfcfb" stroke="#dcdbd6" filter="url(#lift)"/>
+<g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<rect x="36" y="32" width="74" height="32" rx="9" fill="url(#hot)"/>
+<text x="73" y="54" font-size="17" font-weight="800" fill="#ffffff" text-anchor="middle">EASI</text>
+<text x="128" y="58" font-size="28" font-weight="800" fill="#0b0b0b">Works with your detector</text>
+<text x="36" y="96" font-size="18" fill="#52514e">Four ways to pass a model, one call, the same result type.</text>
+<text x="36" y="142" font-size="16" font-weight="700" fill="#52514e" text-anchor="start">Pass as model</text>
+<text x="880" y="142" font-size="16" font-weight="700" fill="#52514e" text-anchor="start">You get</text>
+<rect x="36" y="160" width="460" height="80" rx="14" fill="#ffffff" stroke="#dcdbd6" filter="url(#soft)"/>
+<text x="58" y="193" font-size="20" font-weight="800" fill="#0b0b0b" text-anchor="start">Ultralytics YOLO / RT-DETR</text>
+<text x="58" y="220" font-size="14.5" font-weight="400" fill="#52514e" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">"yolo11n.pt"  "rtdetr-l.pt"  or an export</text>
+<path d="M496 200C540 200 535 344 576 344" fill="none" stroke="#8ea9ee" stroke-width="3"/>
+<rect x="36" y="256" width="460" height="80" rx="14" fill="#ffffff" stroke="#dcdbd6" filter="url(#soft)"/>
+<text x="58" y="289" font-size="20" font-weight="800" fill="#0b0b0b" text-anchor="start">torchvision</text>
+<text x="58" y="316" font-size="14.5" font-weight="400" fill="#52514e" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">"torchvision:fasterrcnn_resnet50_fpn_v2"</text>
+<path d="M496 296C540 296 535 344 576 344" fill="none" stroke="#8ea9ee" stroke-width="3"/>
+<rect x="36" y="352" width="460" height="80" rx="14" fill="#ffffff" stroke="#dcdbd6" filter="url(#soft)"/>
+<text x="58" y="385" font-size="20" font-weight="800" fill="#0b0b0b" text-anchor="start">Hugging Face Transformers</text>
+<text x="58" y="412" font-size="14.5" font-weight="400" fill="#52514e" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">"hf:PekingU/rtdetr_r50vd"</text>
+<path d="M496 392C540 392 535 344 576 344" fill="none" stroke="#8ea9ee" stroke-width="3"/>
+<rect x="36" y="448" width="460" height="80" rx="14" fill="#ffffff" stroke="#dcdbd6" filter="url(#soft)"/>
+<text x="58" y="481" font-size="20" font-weight="800" fill="#0b0b0b" text-anchor="start">Your own model</text>
+<text x="58" y="508" font-size="14.5" font-weight="400" fill="#52514e" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">any callable: [B, 3, h, w] batch in</text>
+<path d="M496 488C540 488 535 344 576 344" fill="none" stroke="#8ea9ee" stroke-width="3"/>
+<rect x="578" y="276" width="240" height="136" rx="14" fill="#1f4fd8" stroke="#1f4fd8" filter="url(#soft)"/>
+<text x="698" y="318" font-size="30" font-weight="800" fill="#ffffff" text-anchor="middle">EASI</text>
+<text x="698" y="354" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">easi.predict(</text>
+<text x="698" y="378" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">image, model)</text>
+<path d="M820 344H866" stroke="#1f4fd8" stroke-width="4"/><path d="M862 334L878 344L862 354Z" fill="#1f4fd8"/>
+<rect x="880" y="160" width="284" height="368" rx="14" fill="#edf1fa" stroke="#dcdbd6" filter="url(#soft)"/>
+<text x="904" y="200" font-size="22" font-weight="800" fill="#0b0b0b" text-anchor="start">Detections</text>
+<text x="904" y="240" font-size="17" font-weight="600" fill="#0b0b0b" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">det.boxes</text>
+<text x="904" y="272" font-size="17" font-weight="600" fill="#0b0b0b" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">det.scores</text>
+<text x="904" y="304" font-size="17" font-weight="600" fill="#0b0b0b" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">det.labels</text>
+<text x="904" y="336" font-size="17" font-weight="600" fill="#0b0b0b" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">det.names</text>
+<path d="M904 368H1140" stroke="#dcdbd6"/>
+<text x="904" y="398" font-size="15" font-weight="700" fill="#52514e" text-anchor="start">Convert to</text>
+<text x="904" y="428" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">.to_supervision()</text>
+<text x="904" y="458" font-size="16" font-weight="600" fill="#0b0b0b" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">.to_coco(image_id=1)</text>
+<text x="36" y="564" font-size="15" fill="#52514e">On NVIDIA, Ultralytics weights can also be exported with easi.export_tensorrt.</text>
+</g>
+</svg>

@@ -1,0 +1,152 @@
+{
+  "caches": {
+    "yolo11n.pt-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 681,
+      "records_over_1000_boxes": 0
+    },
+    "yolo11s.pt-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 607,
+      "records_over_1000_boxes": 0
+    },
+    "rtdetr-l.pt-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 2400,
+      "records_over_1000_boxes": 392
+    },
+    "fasterrcnn_resnet50_fpn_v2-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 1005,
+      "records_over_1000_boxes": 1
+    },
+    "fcos_resnet50_fpn-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 2400,
+      "records_over_1000_boxes": 427
+    },
+    "retinanet_resnet50_fpn_v2-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 1589,
+      "records_over_1000_boxes": 230
+    },
+    "rtdetr_r50vd-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 1905,
+      "records_over_1000_boxes": 307
+    },
+    "detr-resnet-50_no_timm-val.pt": {
+      "records": 548,
+      "comparisons": 9316,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 749,
+      "records_over_1000_boxes": 0
+    },
+    "yolo11n.pt-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 839,
+      "records_over_1000_boxes": 0
+    },
+    "yolo11s.pt-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 806,
+      "records_over_1000_boxes": 0
+    },
+    "rtdetr-l.pt-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 3543,
+      "records_over_1000_boxes": 428
+    },
+    "fasterrcnn_resnet50_fpn_v2-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 1013,
+      "records_over_1000_boxes": 1
+    },
+    "fcos_resnet50_fpn-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 3600,
+      "records_over_1000_boxes": 479
+    },
+    "retinanet_resnet50_fpn_v2-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 2202,
+      "records_over_1000_boxes": 223
+    },
+    "rtdetr_r50vd-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 2395,
+      "records_over_1000_boxes": 244
+    },
+    "detr-resnet-50_no_timm-train.pt": {
+      "records": 498,
+      "comparisons": 8466,
+      "mismatches": 0,
+      "mismatches_by_config": {},
+      "max_boxes": 940,
+      "records_over_1000_boxes": 0
+    }
+  },
+  "configs": [
+    "seam_wbf default",
+    "seam_wbf aggressive gate=any",
+    "seam_wbf cleanup=off gate=off",
+    "seam_wbf agnostic",
+    "seam_wbf agnostic aggressive gate=off",
+    "seam_wbf seam_min_score=0",
+    "seam_wbf multi-label",
+    "seam_wbf multi-label gate=any aggressive",
+    "seam_nms default",
+    "seam_nms agnostic aggressive gate=any",
+    "seam_nms cleanup=off gate=off",
+    "wbf",
+    "wbf agnostic per_tile_nms",
+    "nms",
+    "nms agnostic",
+    "merge_views",
+    "merge_views agnostic"
+  ],
+  "total_mismatches": 0
+}

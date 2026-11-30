@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python scripts/make_pypi_readme.py --check
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e . "mypy==2.4.0"
+      - run: mypy src/easi
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install CPU torch
+        if: runner.os != 'macOS'
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - run: pytest --cov=easi --cov-report=term-missing --cov-fail-under=70
+
+  minimum-versions:
+    # The oldest versions pyproject.toml allows: torch 2.2 / torchvision 0.17 on Python 3.10.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - run: >-
+          pip install torch==2.2.2 torchvision==0.17.2
+          --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install "numpy<2" -e ".[dev]"  # torch 2.2 wheels are built against NumPy 1
+      - run: python -c "import torch; assert torch.__version__.startswith('2.2.'), torch.__version__"
+      - run: pytest
+
+  integration:
+    # Adapters and the compat shim against the real ultralytics / sahi / supervision.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[benchmarks,dev]"
+      - run: >-
+          pytest tests/test_adapters.py tests/test_compat.py tests/test_detections.py
+          tests/test_api.py $(ls tests/test_benchmarks.py 2> /dev/null)
