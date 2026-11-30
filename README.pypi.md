@@ -221,6 +221,12 @@ EASI's column is in bold.
 obss/sahi is shown with its default merge. With NMS on IoU instead, it scores 0.251 / 0.425
 (AP / AP50), the same as supervision.
 
+**Held-out check on SODA-D**, street scenes that played no part in choosing the defaults (1,004
+val images, every fifth; COCO yolo11s, 640 px tiles, FP32, Apple M3 Pro): EASI scored **0.184**
+AP, against 0.172 for supervision and 0.120 for obss/sahi's default merge (Ultralytics tiling
+was not run). EASI's merge beat NMS on the same tiles in all 500 bootstrap resamples: +1.21 AP
+x100, 95% CI [+0.69, +1.70].
+
 On an AMD RX 9070 XT (native Windows, ROCm 7.14 preview, one pass, earlier build), yolo11n at 4K
 took 41.8 ms with EASI, against 64.4 ms for Ultralytics tiling, 78.5 ms for supervision and
 130.0 ms for obss/sahi: [AMD results and setup](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/2026-11-16-amd-rx9070xt.md).
@@ -353,6 +359,27 @@ The reasoning and the thread-count caveat: [Threads and streams](https://github.
 - **Large-image pixel limit.** `easi.load_image` rejects images larger than
   `easi.image.MAX_IMAGE_PIXELS` (512M pixels by default). Set `easi.image.MAX_IMAGE_PIXELS = None`
   to load larger orthomosaics or satellite frames.
+
+## Related work
+
+- **[SAHI](https://github.com/obss/sahi)** (Akyon et al., ICIP 2022) introduced slicing-aided
+  inference for small objects. EASI follows the same idea, but runs the tiles on the GPU in
+  batches and joins objects cut by a tile seam instead of keeping their pieces.
+- **OBS, Overlapping Box Suppression** (Kos, *Foundations of Computing and Decision Sciences*
+  50(3), 2025; code in [SegTrackDetect](https://github.com/deepdrivepl/SegTrackDetect)) is the
+  closest published box-level merge. It clips each box to the other tiles and deletes
+  overlapping detections there, where EASI joins the pieces into one box. On cached detections
+  of 17 detectors (42 detector and dataset combinations: VisDrone val and test-dev, DOTA val),
+  EASI's default merge gained **+0.90** AP x100 over NMS on average, against +0.61 for OBS with
+  class matching and +0.08 for OBS as published. In a paired bootstrap, EASI scored higher than
+  OBS as published on all 42, and higher than OBS with class matching on 40, with 2 ties. Our
+  port of OBS is
+  [`benchmarks/obs_baseline.py`](https://github.com/RajChaudhary01/EASI/blob/main/benchmarks/obs_baseline.py).
+- **SCAHI** (Becker et al., "When Does Sliced Inference Pay Off?",
+  [arXiv 2611.12657](https://arxiv.org/abs/2611.12657), 2026) fuses the detector's raw outputs
+  before NMS, giving less weight near tile borders. It needs those raw outputs, while EASI works
+  on the final boxes of any detector, including query-based ones such as RT-DETR. We have not
+  compared the two yet.
 
 ## Roadmap
 
@@ -552,7 +579,7 @@ page and the benchmark photo; the two time-and-AP charts come from `scripts/make
 Apache-2.0. Optional dependencies keep their own licenses: Ultralytics (YOLO, RT-DETR) is
 AGPL-3.0, so using YOLO models through EASI's Ultralytics adapter is subject to Ultralytics'
 terms, exactly as without EASI; torchvision and Hugging Face models carry theirs. The benchmark
-datasets (VisDrone, DOTA) are for non-commercial research use.
+datasets (VisDrone, DOTA, SODA-D) are for non-commercial research use.
 
 The README figure
 `seam-before-after.jpg` and the `seam-fusion*` animations are derivatives of CC BY-SA 4.0 photos and carry that licence (see
