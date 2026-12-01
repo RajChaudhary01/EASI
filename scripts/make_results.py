@@ -377,7 +377,6 @@ SHOWCASE = [
     ("EASI, + flip TTA", "easi:seam_wbf+flip", "easi[host]", {"flip_tta": True}),
     ("supervision", "supervision", "supervision", {}),
     ("obss/sahi (default)", "sahi", "sahi", {}),
-    ("obss/sahi, + full-frame pass", "sahi+full", "sahi", {"full_frame": True}),
     ("Ultralytics tile", "ultralytics-tile", "ultralytics-tile", {}),
 ]
 
@@ -402,12 +401,22 @@ def _showcase_speed(
     return None
 
 
+def _default_rows(accs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Accuracy rows by method, with ``sahi`` as obss/sahi itself runs below conf 0.1: it
+    switches to NMS on IoU there. The harness's ``sahi`` method forces its GreedyNMM merge
+    (``force_postprocess_type``), so the NMS run stands in for it where there is one."""
+    rows = {r["method"]: r for d in accs for r in d["results"]}
+    if "sahi:nms-iou" in rows and all(d["config"]["conf"] < 0.1 for d in accs):
+        rows["sahi"] = rows["sahi:nms-iou"]
+    return rows
+
+
 def showcase_section(found: dict[str, list[tuple[Path, Any]]]) -> list[str]:
     accs = [d for _, d in found.get("accuracy", [])
             if d["model"]["name"] == SHOWCASE_MODEL and d["config"]["slice"] == 640
             and d["config"]["split"] == "val" and d["config"].get("half")
             and d["config"]["dataset"] == "visdrone"]  # fmt: skip
-    rows = {r["method"]: r for d in accs for r in d["results"]}
+    rows = _default_rows(accs)
     if not rows:
         return []
     out = [
@@ -496,7 +505,7 @@ def chart_points(
             if d["model"]["name"] == model and d["config"]["slice"] == tile
             and d["config"]["split"] == "val" and bool(d["config"].get("half")) == half
             and d["config"]["dataset"] == dataset]  # fmt: skip
-    rows = {r["method"]: r for d in accs for r in d["results"]}
+    rows = _default_rows(accs)
     points = []
     for label, acc_method, speed_method, flags in SHOWCASE:
         ms = _showcase_speed(found.get("speed", []), flags, speed_method, half, tile)
@@ -1137,10 +1146,10 @@ def headline(found: dict[str, list[tuple[Path, Any]]]) -> list[str]:
     methods = [r["method"] for d in accs for r in d["results"]]
     if len(accs) > 1 and len(methods) != len(set(methods)):  # two runs of the same method
         raise SystemExit(f"{len(accs)} accuracy runs match the headline model {name}")
-    acc = {"results": [r for d in accs for r in d["results"]]} if accs else None
+    rows_by_method = _default_rows(accs)
     cells = []
     for m in ACC_METHODS:
-        r = next((x for x in acc["results"] if x["method"] == m), None) if acc else None
+        r = rows_by_method.get(m)
         cells.append(f"{r['AP']:.3f} / {r['AP50']:.3f}" if r else "—")
     rows.append(
         f"| Accuracy, {HEADLINE['acc_model']} at {HEADLINE['acc_slice']} px tiles, "

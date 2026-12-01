@@ -26,6 +26,14 @@ after merging, so it gets 500, the evaluation's own cap. Ultralytics models only
 No library gets a full-frame pass or test-time augmentation unless a row says so (EASI's
 accuracy mode, `+full` / `+flip`, is opt-in and always shown as a separate method).
 
+**obss/sahi's merge.** Its default merge is GreedyNMM, but at confidence thresholds below 0.1
+it switches to NMS on IoU by itself. The accuracy runs use 0.05, so the headline, the
+side-by-side table and the charts show its NMS score. The `sahi` and `sahi+full` rows in the
+detailed accuracy tables force GreedyNMM (`force_postprocess_type`); `sahi:nms-iou` is the NMS
+run. Its timings are from the speed runs at 0.25, where GreedyNMM is its default and merging is
+a small part of the time. No NMS run was made with 320 px tiles or on SODA-D: obss/sahi's
+scores there are its forced GreedyNMM merge.
+
 **Speed** (`benchmarks/speed.py`).
 - One 4000 px photo (`dodger_lot_4000.jpg`), resized to each resolution (1080p, 4K, 8K).
 - Each method runs 2 warm-up calls that are not timed. The warm-up covers CUDA context

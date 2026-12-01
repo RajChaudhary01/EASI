@@ -226,12 +226,13 @@ EASI's column is in bold.
 | Speed, yolo11n 4K FP16, frame already on GPU (ms/frame) | **18.6** |  |  |  |
 | Speed, TensorRT yolo11n 4K, frame from CPU (ms/frame) | **19.2** | 46.0 | 105.4 | 43.1 |
 | Speed, TensorRT yolo11n 4K, frame already on GPU (ms/frame) | **13.9** |  |  |  |
-| Accuracy, yolo11s-visdrone-tiles at 640 px tiles, VisDrone test-dev, FP16 (AP / AP50) | **0.262 / 0.438** | 0.251 / 0.425 | 0.220 / 0.384 | 0.262 / 0.435 |
+| Accuracy, yolo11s-visdrone-tiles at 640 px tiles, VisDrone test-dev, FP16 (AP / AP50) | **0.262 / 0.438** | 0.251 / 0.425 | 0.251 / 0.425 | 0.262 / 0.435 |
 | Seam AP gain over NMS, x100 [95% CI] | **+0.61 [+0.38, +0.90]** |  |  |  |
 <!-- results:end -->
 
-obss/sahi is shown with its default merge. With NMS on IoU instead, it scores 0.251 / 0.425
-(AP / AP50), the same as supervision.
+obss/sahi is shown as it runs at this confidence threshold (0.05): below 0.1 it switches from
+its GreedyNMM merge to NMS on IoU by itself. With GreedyNMM forced it scores 0.220 / 0.384
+(AP / AP50).
 
 **The fine-tuned model.** `yolo11s-visdrone-tiles` is yolo11s fine-tuned from its COCO weights on
 VisDrone train (all 10 classes) for 30 epochs, on full images plus 640 px tiles, with input size 640
@@ -246,8 +247,8 @@ python benchmarks/train_visdrone.py --model yolo11s.pt --tiles 640 --epochs 30 -
 
 **Held-out check on SODA-D**, street scenes that played no part in choosing the defaults (1,004
 val images, every fifth; COCO yolo11s, 640 px tiles, FP32, Apple M3 Pro): EASI scored **0.184**
-AP, against 0.172 for supervision and 0.120 for obss/sahi's default merge (Ultralytics tiling
-was not run). EASI's merge beat NMS on the same tiles in all 500 bootstrap resamples: +1.21 AP
+AP, against 0.172 for supervision and 0.120 for obss/sahi with its GreedyNMM merge forced (its
+NMS merge and Ultralytics tiling were not run there). EASI's merge beat NMS on the same tiles in all 500 bootstrap resamples: +1.21 AP
 x100, 95% CI [+0.69, +1.70].
 
 On an AMD RX 9070 XT (native Windows, ROCm 7.14 preview, one pass, earlier build), yolo11n at 4K
@@ -286,11 +287,13 @@ FP32, fine-tuned yolo11s, 640 px tiles:
 
 ![4K frame time and AP per library at FP32, fine-tuned yolo11s-visdrone-tiles, VisDrone val: EASI has the shortest time and the highest AP](docs/benchmarks/results-speed-vs-ap-finetuned-fp32.svg)
 
-FP16, COCO yolo11s, 320 px tiles:
+FP16, COCO yolo11s, 320 px tiles (obss/sahi with its GreedyNMM merge forced; no NMS run at
+320 px):
 
 ![4K frame time and AP per library with 320 px tiles, yolo11s COCO weights, VisDrone val: EASI has the shortest time, its full-frame 1280 variant the highest AP](docs/benchmarks/results-speed-vs-ap-coco-320.svg)
 
-FP16, yolo11s-visdrone-tiles320 (trained on 320 px tiles), 320 px tiles:
+FP16, yolo11s-visdrone-tiles320 (trained on 320 px tiles), 320 px tiles (obss/sahi with
+GreedyNMM forced, as above):
 
 ![4K frame time and AP per library with 320 px tiles, yolo11s-visdrone-tiles320, VisDrone10 val: EASI has the shortest time and the highest AP](docs/benchmarks/results-speed-vs-ap-finetuned-320.svg)
 
@@ -436,11 +439,12 @@ The evidence behind each line, the numbers, and what was tried and dropped:
 ### Is EASI more accurate than SAHI?
 
 <details>
-<summary>Yes on VisDrone: 0.262 AP against 0.220 for obss/sahi's default merge (0.251 with NMS).</summary>
+<summary>Yes on VisDrone: 0.262 AP against 0.251 for obss/sahi.</summary>
 
 With a fine-tuned yolo11s on VisDrone test-dev (640 px tiles, FP16), EASI scored **0.262** AP.
-obss/sahi scored 0.220 with its default merge and 0.251 with NMS on IoU, and supervision scored
-0.251. Ultralytics tiling also reached 0.262, so EASI and Ultralytics tie on AP at default
+obss/sahi and supervision both scored 0.251. For obss/sahi that is its NMS merge, which it
+switches to by itself at this confidence threshold; with its GreedyNMM merge forced it scored
+0.220. Ultralytics tiling also reached 0.262, so EASI and Ultralytics tie on AP at default
 settings. EASI's opt-in flip pass reached 0.272, at about twice EASI's time per image.
 
 </details>

@@ -9,9 +9,9 @@ The library is Apache-2.0. The figures are covered separately, as below.
   [File:Dodger Stadium Parking Lot (Full).jpg](https://commons.wikimedia.org/wiki/File:Dodger_Stadium_Parking_Lot_%28Full%29.jpg)
 - **Licence of the photograph:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - **What changed:** one region is cropped, enlarged and shown twice, the area outside
-  the boxes is darkened, tile edges (blue, orange) and their overlap (yellow) are drawn, and two
-  sets of detection boxes are drawn on top (red and purple for standard tiled non-maximum
-  suppression, green for EASI). No other retouching.
+  the boxes is darkened, the inner tile edges (dashed, in two shades of red) and their overlap are
+  drawn and named, and two sets of labelled detection boxes are drawn on top (pale blue for
+  standard tiled non-maximum suppression, blue for EASI). No other retouching.
 - **Licence of this derivative figure:** CC BY-SA 4.0, by the same attribution. The screenshot of
   the figure in the README is the same file.
 - The detections are illustrative: they come from one run of YOLO11n on the benchmark photo with

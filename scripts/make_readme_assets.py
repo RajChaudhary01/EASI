@@ -1229,8 +1229,11 @@ def _photo_panels() -> tuple[str, str] | None:
         return None
     whole = Image.open(source).convert("RGB")
     uris = []
-    for x in (60, 832):  # the two picture areas of hero_svg, in its 1600 px frame
-        crop = whole.crop((x, 236 + 62, x + 708, 236 + 62 + 342))
+    y = HERO_PICTURE_Y + HERO_MARGIN[1] + 66
+    for x in HERO_PICTURES:  # the two picture areas of hero_svg
+        x += HERO_MARGIN[0] + 97
+        # the car and its boxes, stopping above the labels under them
+        crop = whole.crop((x, y, x + 513, y + 248)).resize((708, 342), Image.LANCZOS)
         buffer = io.BytesIO()
         crop.save(buffer, "JPEG", quality=92)
         uris.append("data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode())
@@ -1251,8 +1254,8 @@ def social_preview_svg(dark: bool = False) -> str | None:
     px, pw, ph = 660, 580, 280
     art = ""
     for i, (y, title, count, color, pill, photo) in enumerate((
-        (40, "Tiled NMS", "2 boxes", BAD, 112, panels[0]),
-        (340, "EASI", "1 box", GOOD, 92, panels[1]),
+        (40, "Tiled NMS", "2 boxes", HERO_TWICE, 112, panels[0]),
+        (340, "EASI", "1 box", BLUE, 92, panels[1]),
     )):  # fmt: skip
         label = 24 + len(title) * 14
         gx = px + (pw - (label + 8 + pill)) / 2  # the name and count, centred along the bottom
@@ -1338,131 +1341,143 @@ def social_preview(path: Path, dark: bool = False) -> None:
     _svg_to_jpeg(svg, path, 1280, 640)
 
 
+HERO_MARGIN = (28, 14)  # white room around the figure's card, for its shadow
+HERO_PICTURES = (60, 832)  # left edge of the two photos, inside the card
+HERO_PICTURE_Y = 234  # their top edge
+HERO_TILES = ("#ff5a5f", "#a3121a")  # tile A, tile B: edges and tags
+HERO_PIECES = ("#d6deef", LIGHT_BLUE)  # the two pieces of tiled NMS
+HERO_TWICE = "#7e8fae"  # the "2 boxes" count
+
+
 def hero_svg(photo: str, crop, tiles, box, pieces) -> tuple[str, int]:
     """The before/after figure and its height: two cards, the same photo crop (a data URI) with
-    the boxes of tiled NMS and of EASI. Boxes and tiles are in frame pixels, as detected."""
+    the boxes of tiled NMS and of EASI, the inner tile edges and their overlap named on the
+    photo. Boxes and tiles are in frame pixels, as detected."""
     left, top, crop_w, crop_h = crop
-    w = 1600
-    card_w, pic_w = 748, 708
+    w, card_w, pic_w = 1600, 748, 708
     pic_h = round(pic_w * crop_h / crop_w)
-    card_y, xs = 152, (40, 812)
-    card_h = 84 + pic_h + 20
-    height = card_y + card_h + 182
+    card_y, pic_y = 152, HERO_PICTURE_Y
+    card_h = pic_y - card_y + pic_h + 20
+    facts_y = card_y + card_h + 28
+    height = facts_y + 78 + 36
     u = crop_w / pic_w  # frame pixels per figure pixel
-    (ax1, ay1, ax2, ay2), (bx1, by1, bx2, by2) = tiles
-    (blue, orange), right = TILE_COLORS, left + crop_w
-    sy = max(ay1, by1)
+    (ax1, _, ax2, _), (bx1, _, _, _) = tiles
+    tile_a, tile_b = HERO_TILES
 
-    def outline(x1, y1, x2, y2, color, width, more=""):
+    def pill(cx, y, text_w, text, fill, color="#ffffff", size=19, tall=36, more=""):
         return (
-            f'<rect x="{x1:.1f}" y="{y1:.1f}" width="{x2 - x1:.1f}" height="{y2 - y1:.1f}" '
-            f'rx="{8 * u:.1f}" fill="none" stroke="{color}" stroke-width="{width * u:.2f}" {more}/>'
+            f'<rect x="{cx - text_w / 2:.1f}" y="{y:.1f}" width="{text_w}" height="{tall}" '
+            f'rx="{tall / 2}" fill="{fill}" {more}/><text x="{cx:.1f}" '
+            f'y="{y + tall / 2 + size * 0.36:.1f}" font-size="{size}" font-weight="700" '
+            f'fill="{color}" text-anchor="middle">{text}</text>'
         )
 
-    def line(x1, y1, x2, y2, color, more=""):
-        return (
-            f'<path d="M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}" stroke="{color}" '
-            f'stroke-width="{3 * u:.2f}" {more}/>'
-        )
+    def fig_x(frame_x, pic_x):
+        return pic_x + max(0.0, min(float(pic_w), (frame_x - left) / u))
 
-    dash = f'stroke-dasharray="{11 * u:.1f} {11 * u:.1f}"'
-    seam = (
-        f'<rect x="{bx1:.1f}" y="{sy:.1f}" width="{ax2 - bx1:.1f}" '
-        f'height="{top + crop_h - sy:.1f}" fill="{SEAM}" fill-opacity="0.22"/>'
-        + line(left, ay1, bx1, ay1, blue)
-        + line(ax2, by1, right, by1, orange)
-        + line(bx1, sy, ax2, sy, orange)
-        + line(bx1, sy, ax2, sy, blue, dash)
-        + line(bx1, sy, bx1, top + crop_h, orange)
-        + line(ax2, sy, ax2, top + crop_h, blue)
-    )
     parts = sorted(pieces, key=lambda item: item[0])
     body = ""
-    for i, (x, title, note, pill, count, color, fill, shown) in enumerate((
-        (xs[0], "Tiled NMS", "each tile keeps its own piece", 118, f"{len(parts)} boxes", BAD, CARD,
-         [(p, PIECE_COLORS[n % 2], 5) for n, p in enumerate(parts)]),
-        (xs[1], "EASI", "pieces fused across the seam", 98, "1 box", GOOD, LAVENDER,
-         [(box, GOOD, 6)]),
+    for i, (pic_x, title, note, count_w, count, color, shown) in enumerate((
+        (HERO_PICTURES[0], "Tiled NMS", "same car counted twice", 122, f"{len(parts)} boxes",
+         HERO_TWICE, [(p, HERO_PIECES[n % 2]) for n, p in enumerate(parts)]),
+        (HERO_PICTURES[1], "EASI", "one car, one box", 104, "1 box", BLUE, [(box, BLUE)]),
     )):  # fmt: skip
-        hole = "".join(
-            f'<rect x="{b[0]:.1f}" y="{b[1]:.1f}" width="{b[2] - b[0]:.1f}" '
-            f'height="{b[3] - b[1]:.1f}" rx="{8 * u:.1f}" fill="#000000"/>'
-            for b, _, _ in shown
-        )
-        area = f'x="{left}" y="{top}" width="{crop_w}" height="{crop_h}"'
-        marks = "".join(outline(*b, c, stroke) for b, c, stroke in shown)
-        pic_x, pic_y = x + 20, card_y + 84
+        x = pic_x - 20
         body += (
             f'<rect x="{x}" y="{card_y}" width="{card_w}" height="{card_h}" rx="24" '
-            f'fill="{fill}" stroke="{BORDER}"/>'
-            f'<text x="{x + 24}" y="{card_y + 53}" font-size="31" font-weight="800" '
-            f'fill="{INK}">{title}<tspan dx="16" font-size="23" font-weight="500" '
-            f'fill="{MUTED}">{note}</tspan></text>'
-            f'<rect x="{x + card_w - 22 - pill}" y="{card_y + 20}" width="{pill}" height="46" '
-            f'rx="23" fill="{color}"/><text x="{x + card_w - 22 - pill / 2}" y="{card_y + 51}" '
-            f'font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">{count}</text>'
+            f'fill="{CARD}" stroke="{BORDER}" filter="url(#soft)"/>'
+            f'<text x="{x + 24}" y="{card_y + 54}" font-size="32" font-weight="800" '
+            f'fill="{BLUE if i else INK}">{title}<tspan dx="16" font-size="22" '
+            f'font-weight="500" fill="{MUTED}">{note}</tspan></text>'
+            + pill(x + card_w - 22 - count_w / 2, card_y + 20, count_w, count, color,
+                   size=23, tall=46)
+        )  # fmt: skip
+        area = f'x="{left}" y="{top}" width="{crop_w}" height="{crop_h}"'
+        hole = "".join(
+            f'<rect x="{b[0]:.1f}" y="{b[1]:.1f}" width="{b[2] - b[0]:.1f}" '
+            f'height="{b[3] - b[1]:.1f}" rx="{10 * u:.1f}" fill="#000000"/>'
+            for b, _ in shown
+        )
+        overlap = (
+            f'<rect x="{bx1:.1f}" y="{top}" width="{ax2 - bx1:.1f}" height="{crop_h}" '
+            f'fill="#ffffff" fill-opacity="0.07"/>'
+        ) + "".join(
+            f'<path d="M{sx:.1f} {top}v{crop_h}" stroke="{c}" stroke-width="{3.5 * u:.2f}" '
+            f'stroke-dasharray="{9 * u:.1f} {8 * u:.1f}"/>'
+            for sx, c in ((bx1, tile_b), (ax2, tile_a))
+        )
+        marks = "".join(
+            (
+                f'<rect x="{b[0]:.1f}" y="{b[1]:.1f}" width="{b[2] - b[0]:.1f}" '
+                f'height="{b[3] - b[1]:.1f}" rx="{10 * u:.1f}" fill="none" stroke="#ffffff" '
+                f'stroke-width="{9 * u:.2f}"/>'
+                if c == BLUE
+                else ""
+            )
+            + f'<rect x="{b[0]:.1f}" y="{b[1]:.1f}" width="{b[2] - b[0]:.1f}" '
+            f'height="{b[3] - b[1]:.1f}" rx="{10 * u:.1f}" fill="none" '
+            f'stroke="{c}" stroke-width="{5 * u:.2f}"/>'
+            for b, c in shown
+        )
+        body += (
             f'<clipPath id="h{i}"><rect x="{pic_x}" y="{pic_y}" width="{pic_w}" '
-            f'height="{pic_h}" rx="16"/></clipPath><g clip-path="url(#h{i})">'
+            f'height="{pic_h}" rx="18"/></clipPath><g clip-path="url(#h{i})">'
             f'<svg x="{pic_x}" y="{pic_y}" width="{pic_w}" height="{pic_h}" '
             f'viewBox="{left} {top} {crop_w} {crop_h}" preserveAspectRatio="none">'
             f'<image {area} preserveAspectRatio="none" href="{photo}"/>'
             f'<mask id="m{i}" maskUnits="userSpaceOnUse" {area}>'
             f'<rect {area} fill="#ffffff"/>{hole}</mask>'
-            f'<rect {area} fill="#0b1020" fill-opacity="0.42" mask="url(#m{i})"/>'
-            f"{seam}{marks}</svg></g>"
+            f'<rect {area} fill="#0b1020" fill-opacity="0.28" mask="url(#m{i})"/>'
+            f"{overlap}{marks}</svg></g>"
         )
-        for name, tx, c in (("Tile A", pic_x + 14, blue), ("Tile B", pic_x + pic_w - 100, orange)):
-            ty = pic_y + pic_h - 50
-            body += (
-                f'<rect x="{tx}" y="{ty}" width="86" height="36" rx="18" fill="{c}"/>'
-                f'<text x="{tx + 43}" y="{ty + 25}" font-size="20" font-weight="700" '
-                f'fill="#ffffff" text-anchor="middle">{name}</text>'
-            )
-    ly = card_y + card_h + 38
-    for x, color in ((41, PIECE_COLORS[0]), (83, PIECE_COLORS[1]), (364, GOOD)):
+        # the tiles' names in the corners, and the overlap between their edges
         body += (
-            f'<rect x="{x}" y="{ly - 12}" width="34" height="24" rx="6" fill="none" '
-            f'stroke="{color}" stroke-width="4"/>'
-        )
-    body += (
-        f'<rect x="549" y="{ly - 13}" width="36" height="26" rx="6" fill="{SEAM}" '
-        f'fill-opacity="0.45" stroke="#c9ab00" stroke-width="1.5"/>'
-        f'<path d="M812 {ly}h36" stroke="{blue}" stroke-width="5" stroke-linecap="round"/>'
-        f'<path d="M1026 {ly}h36" stroke="{orange}" stroke-width="5" stroke-linecap="round"/>'
-    )
-    for x, text in (
-        (131, "Pieces from each tile"),
-        (412, "Fused box"),
-        (598, "Overlap of the tiles"),
-        (864, "Edge of tile A"),
-        (1078, "Edge of tile B"),
-    ):
-        body += (
-            f'<text x="{x}" y="{ly + 7}" font-size="20" font-weight="600" '
-            f'fill="{INK}">{text}</text>'
-        )
+            pill(pic_x + 52, pic_y + 12, 80, "Tile A", tile_a, size=18, tall=34)
+            + pill(pic_x + pic_w - 52, pic_y + 12, 80, "Tile B", tile_b, size=18, tall=34)
+            + pill((fig_x(bx1, pic_x) + fig_x(ax2, pic_x)) / 2, pic_y + 13, 84, "overlap",
+                   "#ffffff", color=INK, size=17, tall=32)
+        )  # fmt: skip
+        # a label under each box, on the box's own side so the two pieces stay apart
+        for n, (b, c) in enumerate(shown):
+            label = "1 car" if len(shown) == 1 else f"piece from tile {'AB'[n]}"
+            label_w = 90 if len(shown) == 1 else 166
+            cx = (fig_x(b[0], pic_x) + fig_x(b[2], pic_x)) / 2
+            if len(shown) > 1:
+                cx = fig_x(b[0], pic_x) + 70 if n == 0 else fig_x(b[2], pic_x) - 70
+            cy = min(pic_y + pic_h - 46, pic_y + (b[3] - top) / u + 10)
+            body += pill(cx, cy, label_w, label, c, size=17, tall=32,
+                         color="#ffffff" if c == BLUE else INK,
+                         more='stroke="#ffffff" stroke-width="2"')  # fmt: skip
     facts = (
         ("Model", "YOLO11n"),
         ("Tiles", "640 px, 20% overlap"),
         ("Boxes", "Other detections hidden"),
         ("Photo", CREDIT.removeprefix("Photo: ").rstrip(".")),
     )
-    body += _fact_boxes(facts, 40, ly + 36, 1520, 1.25)
-    stops = '<stop offset="0" stop-color="#1f4fd8"/><stop offset="1" stop-color="#1f4fd8"/>'
+    body += _fact_boxes(facts, 40, facts_y, 1520, 1.25)
+    mx, my = HERO_MARGIN
+    full_w, full_h = w + 2 * mx, height + 4 * my
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{height}" '
-        f'viewBox="0 0 {w} {height}"><defs><linearGradient id="hot">{stops}</linearGradient>'
-        f'</defs><rect width="{w}" height="{height}" fill="{BG}"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{full_w}" height="{full_h}" '
+        f'viewBox="{-mx} {-my} {full_w} {full_h}"><defs>'
+        '<filter id="lift" x="-4%" y="-6%" width="112%" height="120%">'
+        '<feDropShadow dx="7" dy="11" stdDeviation="9" flood-color="#14224a" '
+        'flood-opacity="0.28"/></filter>'
+        '<filter id="soft" x="-8%" y="-15%" width="120%" height="140%">'
+        '<feDropShadow dx="3" dy="5" stdDeviation="5" flood-color="#14224a" '
+        'flood-opacity="0.22"/></filter></defs>'
+        f'<rect x="{-mx}" y="{-my}" width="{full_w}" height="{full_h}" fill="#ffffff"/>'
         f'<rect x="1" y="1" width="{w - 2}" height="{height - 2}" rx="24" fill="{BG}" '
-        f'stroke="{BORDER}" stroke-width="2"/><g font-family="{CHART_FONT}">'
-        '<rect x="40" y="36" width="98" height="42" rx="12" fill="url(#hot)"/>'
+        f'stroke="{BORDER}" stroke-width="1.5" filter="url(#lift)"/>'
+        f'<g font-family="{CHART_FONT}">'
+        f'<rect x="40" y="36" width="98" height="42" rx="12" fill="{BLUE}"/>'
         '<text x="89" y="65" font-size="22" font-weight="800" fill="#ffffff" '
         'text-anchor="middle">EASI</text>'
         f'<text x="160" y="71" font-size="38" font-weight="800" fill="{INK}">One car, cut by a '
         f'tile seam</text><text x="40" y="122" font-size="25" fill="{MUTED}">The car is wider '
         "than the 128 px tile overlap, so no tile sees it whole.</text>"
         f"{body}</g></svg>",
-        height,
+        full_h,
     )
 
 
@@ -1500,7 +1515,7 @@ def hero_image(path: Path) -> None:
     view.save(buffer, "PNG")
     photo = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
     svg, svg_h = hero_svg(photo, (left, top, crop_w, crop_h), tiles, box, pieces)
-    _svg_to_jpeg(svg, path, 1600, svg_h)
+    _svg_to_jpeg(svg, path, 1600 + 2 * HERO_MARGIN[0], svg_h)
     first_sample(path.with_name("seam-fusion-floating.gif"), box)
 
 
