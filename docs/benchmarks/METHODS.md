@@ -16,7 +16,9 @@ not in FP16 in an FP16 setting (`speed-check-fp16`).
 
 **Ultralytics' own tiling** (`ultralytics-tile`, `model.predict(tile=...)`, ultralytics
 8.4.204+). Its windows are the same 640 px (or 320 px) grid at 20% overlap as the others
-(checked in the tests); it is not run at other overlaps, because its overlap is fixed. It
+(checked in the tests). The published rows used 8.4.207, whose overlap is fixed at 20%.
+Newer releases (8.4.218 checked) take `tile_overlap`, which the harness now passes; it skips
+an overlap where their window step would differ by a pixel. It
 drops fragments cut by a window edge that another window sees whole, then runs one NMS. Two
 rows: IoU 0.7 (the per-tile NMS every library uses) and `:iou0.5` (its newer default, and the
 merge threshold of obss/sahi and supervision). Its detection cap applies to the whole image

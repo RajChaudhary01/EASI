@@ -25,7 +25,8 @@ has none) and without test-time augmentation (``--flip-tta``, easi only). Method
   recorded in the environment block.
 * ``supervision``: ``InferenceSlicer`` with a batched callback and NMS merging.
 * ``ultralytics-tile``: Ultralytics' own tiled inference, ``predict(tile=...)`` (ultralytics
-  >= 8.4.204; Ultralytics models at overlap 0.2 only, its fixed window overlap), from a NumPy
+  >= 8.4.204; Ultralytics models only; overlap 0.2 only without ``tile_overlap``, which
+  8.4.216 and older lack), from a NumPy
   frame like obss/sahi and supervision. Skipped (with a note) where it cannot run.
 
 Reported per method: median / p95 latency (synchronized wall time), FPS = 1 / median, the
@@ -374,9 +375,8 @@ def run_case(
                          "peak_mem_mb": _peak_memory_mb(device), "stages_ms": {}})  # fmt: skip
     if "ultralytics-tile" in methods:
         try:
-            if overlap != 0.2:
-                raise NotImplementedError(f"its windows overlap 20%, not {overlap}")
-            tiled = model.tile_predictor(conf, device, imgsz, slice_size, batch_size)
+            tiled = model.tile_predictor(conf, device, imgsz, slice_size, batch_size,
+                                         overlap=overlap)  # fmt: skip
             _peak_memory_reset(device)
             times, det = _measure(lambda: tiled(image_bgr), device, warmup, repeats)
             rows.append({"method": "ultralytics-tile", **_summary(times), "boxes": len(det[0]),

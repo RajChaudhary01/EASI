@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import Literal, NamedTuple
 
 import torch
@@ -71,14 +72,27 @@ def _numba_merge_for(boxes: torch.Tensor, *tensors: torch.Tensor):
     if "module" not in _numba_state:
         try:
             from easi import _numba_merge
-        except Exception:  # noqa: BLE001 - numba missing or broken: torch merge
+        except Exception as error:  # noqa: BLE001 - numba missing or broken: torch merge
             _numba_state["module"] = None
+            _numba_state["error"] = error
+            # not installed is the normal case; installed but unusable would go unnoticed
+            missing = isinstance(error, ModuleNotFoundError) and error.name == "numba"
+            if not missing and not NUMBA_MERGE:
+                warnings.warn(
+                    f"Numba is installed but cannot be used ({error}); using the torch "
+                    "merge, which gives the same boxes more slowly. Upgrading usually "
+                    "fixes it: pip install -U numba",
+                    stacklevel=2,
+                )
         else:
             _numba_state["module"] = _numba_merge
     module = _numba_state["module"]
     if module is None:
         if NUMBA_MERGE:
-            raise ImportError("NUMBA_MERGE is True but numba is not installed (easi-cv[fast])")
+            cause = _numba_state.get("error")
+            raise ImportError(
+                f"NUMBA_MERGE is True but numba cannot be imported (easi-cv[fast]): {cause}"
+            ) from cause
         return None
     n = boxes.shape[0]
     if n * n > PAIR_CHUNK or boxes.dtype != torch.float32:
@@ -98,8 +112,6 @@ def _numba_call(fn, *args):
     try:
         result = fn(*args)
     except Exception as error:  # noqa: BLE001 - compile failure: keep working on torch
-        import warnings
-
         warnings.warn(f"Numba merge failed ({error!r}); using the torch merge", stacklevel=3)
         _numba_state["module"] = None
         return None

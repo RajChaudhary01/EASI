@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import builtins
 import sys
+import warnings
 
 import pytest
 import torch
@@ -877,6 +879,42 @@ def test_merge_uses_torch_without_numba(monkeypatch):
     monkeypatch.setattr(pp, "NUMBA_MERGE", True)
     with pytest.raises(ImportError):
         fuse(det, win)
+
+
+@pytest.mark.torch_merge_only
+@pytest.mark.parametrize(
+    ("error", "warns"),
+    [
+        (ModuleNotFoundError("No module named 'numba'", name="numba"), False),
+        (ImportError("Numba needs NumPy 2.0 or less. Got NumPy 2.5."), True),
+        (ModuleNotFoundError("No module named 'llvmlite'", name="llvmlite"), True),
+    ],
+)
+def test_numba_import_failure_warns_only_when_installed(monkeypatch, error, warns):
+    import easi.postprocess as pp
+
+    real_import = builtins.__import__
+
+    def failing_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "easi" and "_numba_merge" in (fromlist or ()):
+            raise error
+        return real_import(name, globals, locals, fromlist, level)
+
+    det, win = _random_frame(50, "cpu")
+    monkeypatch.setattr(builtins, "__import__", failing_import)
+    monkeypatch.setattr(pp, "NUMBA_MERGE", None)
+    monkeypatch.setattr(pp, "_numba_state", {})
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fuse(det, win)
+        fuse(det, win)
+    messages = [str(w.message) for w in caught if "Numba" in str(w.message)]
+    assert len(messages) == (1 if warns else 0)
+    assert all(str(error) in m and "pip install -U numba" in m for m in messages)
+    monkeypatch.setattr(pp, "NUMBA_MERGE", True)
+    with pytest.raises(ImportError) as raised:
+        fuse(det, win)
+    assert raised.value.__cause__ is error
 
 
 @pytest.mark.torch_merge_only

@@ -15,7 +15,7 @@
 
 *Status: v0.1.0, tested on CPU, Apple MPS (M3 Pro), NVIDIA CUDA and AMD ROCm (Radeon RX 9070 XT).*
 
-Run any detector on 4K and 8K drone, aerial and satellite images without shrinking them: EASI
+Run any detector on 4K and 8K drone, aerial, satellite and CCTV images without shrinking them: EASI
 slices the frame on the GPU, detects overlapping tiles in batches, and merges objects cut by a tile
 edge back into one box. It is an alternative to SAHI for sliced (tiled) inference and small object
 detection.
@@ -100,7 +100,7 @@ The second command is **the setup the benchmarks ran with**. Extras add the rest
 | `transformers` | Hugging Face detectors (`"hf:..."`) |
 | `supervision` | `det.to_supervision()` |
 | `sahi` | the obss/sahi package, for using it alongside `easi.compat` |
-| `fast` | Numba, for the compiled CPU merge: same boxes, less time; one compile of several seconds on first use |
+| `fast` | Numba, for the compiled CPU merge: same boxes, less time; one compile of several seconds on first use. NumPy 2.5 needs Numba 0.67 or newer (`pip install -U numba`) |
 | `all` | everything above |
 
 Or [try it in the browser first](https://colab.research.google.com/github/RajChaudhary01/EASI/blob/main/examples/quickstart.ipynb), on Colab's free T4 GPU.
@@ -221,6 +221,17 @@ EASI's column is in bold.
 obss/sahi is shown with its default merge. With NMS on IoU instead, it scores 0.251 / 0.425
 (AP / AP50), the same as supervision.
 
+**The fine-tuned model.** `yolo11s-visdrone-tiles` is yolo11s fine-tuned from its COCO weights on
+VisDrone train (all 10 classes) for 30 epochs, on full images plus 640 px tiles, with input size 640
+and batch 16. Every library in the comparison uses the same weights.
+`yolo11s-visdrone-tiles320` follows the same recipe with 320 px tiles enlarged to 640. The weights
+are not distributed. To train your own, run this from a clone of this repository after
+`pip install -e ".[benchmarks]"` (it downloads VisDrone, about 1.4 GB, into `data/visdrone`):
+
+```bash
+python benchmarks/train_visdrone.py --model yolo11s.pt --tiles 640 --epochs 30 --batch 16 --device 0
+```
+
 **Held-out check on SODA-D**, street scenes that played no part in choosing the defaults (1,004
 val images, every fifth; COCO yolo11s, 640 px tiles, FP32, Apple M3 Pro): EASI scored **0.184**
 AP, against 0.172 for supervision and 0.120 for obss/sahi's default merge (Ultralytics tiling
@@ -289,6 +300,16 @@ bootstrap: [full results](https://github.com/RajChaudhary01/EASI/blob/main/docs/
 
 On NVIDIA, `easi.export_tensorrt("yolo11n.pt")` builds an engine for the current GPU, driver and
 TensorRT version; engines do not move between machines with a different stack.
+
+RF-DETR loads through Hugging Face, with a Transformers version that includes it (tried with
+5.24.1). Set `slice_size` to the model's input size, 384 px for the nano model:
+
+```python
+det = easi.predict("aerial.jpg", "hf:Roboflow/rf-detr-nano", slice_size=384)
+```
+
+On VisDrone val, RF-DETR nano scored clearly higher with 384 px tiles than with the 640 px
+default; smaller tiles mean more of them, so each image takes longer.
 
 Speed on one 4K frame across 15 detectors (FP16, batch 16, RTX 3090). EASI is 1.1x to 2.3x faster
 than the next fastest library, and about 2x or more on the nano YOLO models:
@@ -392,6 +413,7 @@ measurements point to:
   video frame during detection, selective flip TTA.
 - **Formats and hardware:** TensorRT for torchvision and Hugging Face models, INT8/FP8, masks
   and rotated boxes, video in, Jetson and data-center GPU tables.
+- **To research, not promised:** GeoTIFF input for images too large to load into memory at once.
 - **Training:** slice-aware fine-tuning tools and a head that predicts "cut by the tile edge".
 
 The evidence behind each line, the numbers, and what was tried and dropped:
@@ -520,6 +542,20 @@ Yes, with one detector and one `EASI` per thread; never share an `UltralyticsAda
 several threads with an Ultralytics model. Threads don't speed up the merge: for throughput, run
 one process per stream. See
 [Threads and streams](https://github.com/RajChaudhary01/EASI/blob/main/docs/THREADS.md).
+
+</details>
+
+### Can I use EASI on CCTV or security camera video?
+
+<details>
+<summary>Yes, frame by frame; it has not been benchmarked on CCTV footage.</summary>
+
+Yes. You decode the video (OpenCV, a GPU decoder), pass each frame to one reused engine, and
+convert OpenCV's BGR to RGB first. Slicing helps when people or objects are small in a
+high-resolution frame. Your detector still needs the classes you want: COCO weights have no
+helmet or glove class, so safety-gear detection needs weights trained for it. The frame times
+here exclude video decoding, accuracy has not been measured on CCTV data, and slicing does not
+fix motion blur or poor light.
 
 </details>
 

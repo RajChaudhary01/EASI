@@ -7,6 +7,7 @@ import pytest
 import torch
 
 from easi import EASI, HuggingFaceAdapter
+from easi.adapters.huggingface import is_sigmoid_model
 
 transformers = pytest.importorskip("transformers")
 
@@ -57,6 +58,16 @@ def test_detr_adapter(detr, decode):
     adapter = HuggingFaceAdapter(model, processor, conf=0.0, decode=decode)
     assert not adapter.sigmoid
     _check(adapter(torch.rand(2, 3, 128, 128)), 2, 128, 128)
+
+
+@pytest.mark.parametrize(
+    ("class_name", "sigmoid"),
+    [("RTDetrForObjectDetection", True), ("RfDetrForObjectDetection", True),
+     ("DetrForObjectDetection", False)],
+)  # fmt: skip
+def test_sigmoid_families(class_name, sigmoid):
+    # By class name, so it also runs on transformers versions that lack the family.
+    assert is_sigmoid_model(type(class_name, (), {})()) is sigmoid
 
 
 def test_max_decode_boxes_are_in_tile_pixels(rtdetr):

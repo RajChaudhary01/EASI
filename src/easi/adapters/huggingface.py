@@ -11,7 +11,7 @@ from easi.adapters.base import half_precision
 from easi.slicing import SlicePrediction
 
 # Model classes whose logits are per-class sigmoids with no background class.
-_SIGMOID_PREFIXES = ("RTDetr", "ConditionalDetr", "DeformableDetr", "Deta", "DFine")
+_SIGMOID_PREFIXES = ("RTDetr", "RfDetr", "ConditionalDetr", "DeformableDetr", "Deta", "DFine")
 
 
 def load_detector(model_id: str, revision: str | None = None) -> Any:
@@ -71,7 +71,7 @@ class HuggingFaceAdapter:
         conf: Score threshold.
         decode: ``"processor"`` uses the processor's ``post_process_object_detection``
             (the model authors' decoding). ``"max"`` keeps each query's best class: a
-            sigmoid for RT-DETR-style models, a softmax without the no-object class for
+            sigmoid for RT-DETR and RF-DETR-style models, a softmax without the no-object class for
             DETR-style models. That is how ``obss/sahi``'s ``HuggingfaceDetectionModel``
             decodes, which keeps head-to-head comparisons about slicing alone.
         revision: Model revision when loading by id (e.g. ``"no_timm"`` for

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+On `main`, not yet released on PyPI.
+
+- `HuggingFaceAdapter(..., decode="max")` scores RF-DETR with a sigmoid, not a softmax. The
+  default `decode="processor"` was already correct.
+- A Numba that is installed but cannot be imported (for example one older than the installed
+  NumPy) now gives one warning; before, the slower torch merge was used silently.
+- README: an RF-DETR example with 384 px tiles, the Numba version needed with NumPy 2.5, and
+  CCTV video (intro and FAQ).
+- Benchmarks: Ultralytics' own tiling gets the other libraries' overlap where the installed
+  version has `tile_overlap`. The published results are unchanged.
+
 ## 0.1.0 — 2026-11-30
 
 - Status from `README.md`: implemented and tested on CPU, Apple MPS, CUDA and AMD ROCm.

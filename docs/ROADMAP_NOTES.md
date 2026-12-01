@@ -28,5 +28,8 @@ measurements point to:
 - **Formats and hardware:** TensorRT for torchvision and Hugging Face models, INT8/FP8, masks and
   rotated boxes, video (NVDEC in, tiles re-run only where the frame changed), Jetson and
   data-center GPU tables.
+- **GeoTIFF (to research, not promised):** reading a large raster window by window, with
+  `rasterio` as an optional extra. First to measure: whether memory or merge time is the real
+  limit on one large image.
 - **Training:** slice-aware fine-tuning tools and a detection head that predicts "cut by the
   tile edge".

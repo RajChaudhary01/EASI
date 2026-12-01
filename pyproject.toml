@@ -29,6 +29,8 @@ keywords = [
   "transformers",
   "aerial-imagery",
   "drone",
+  "cctv",
+  "video-analytics",
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",

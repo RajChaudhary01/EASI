@@ -305,19 +305,21 @@ class UltralyticsModel(BenchModel):
                                      verbose=False)[0]  # fmt: skip
         return r.boxes.xyxy.tolist(), r.boxes.conf.tolist(), self.label_names(r.boxes.cls.tolist())
 
-    def tile_predictor(self, conf, device, imgsz, tile, batch, iou=_ULTRALYTICS_IOU):
+    def tile_predictor(self, conf, device, imgsz, tile, batch, iou=_ULTRALYTICS_IOU, overlap=0.2):
         """Ultralytics' own tiled inference, ``predict(tile=...)`` (ultralytics >= 8.4.204):
-        ``tile`` px windows in source pixels at a fixed 20% overlap, each letterboxed to
-        ``imgsz``, ``batch`` windows per forward; cut fragments that another window sees whole
-        are dropped, then one NMS at ``iou`` (also its per-window NMS) merges the windows."""
+        ``tile`` px windows in source pixels, each letterboxed to ``imgsz``, ``batch`` windows
+        per forward; cut fragments that another window sees whole are dropped, then one NMS at
+        ``iou`` (also its per-window NMS) merges the windows. Versions without ``tile_overlap``
+        (8.4.216 and older, so the published 8.4.207) overlap windows by a fixed 20%."""
         if not _has_tile_arg():
             raise NotImplementedError("this ultralytics has no predict(tile=...); needs 8.4.204+")
+        overlap_args = _tile_overlap_args(tile, overlap)
         model = copy.deepcopy(self.model)
 
         def predict(bgr):
             r = model.predict(bgr, tile=tile, imgsz=imgsz, conf=conf, iou=iou, batch=batch,
                               max_det=_TILE_MAX_DET, device=str(device),
-                              verbose=False)[0]  # fmt: skip
+                              verbose=False, **overlap_args)[0]  # fmt: skip
             names = self.label_names(r.boxes.cls.tolist())
             return r.boxes.xyxy.tolist(), r.boxes.conf.tolist(), names
 
@@ -329,6 +331,21 @@ def _has_tile_arg() -> bool:
     from ultralytics.cfg import DEFAULT_CFG_DICT
 
     return "tile" in DEFAULT_CFG_DICT
+
+
+def _tile_overlap_args(tile: int, overlap: float) -> dict[str, float]:
+    """``predict`` arguments that give Ultralytics' windows the overlap of the other libraries,
+    or ``NotImplementedError`` where it cannot have their grid."""
+    from ultralytics.cfg import DEFAULT_CFG_DICT
+
+    if "tile_overlap" not in DEFAULT_CFG_DICT:
+        if overlap != 0.2:
+            raise NotImplementedError(f"its tile windows overlap 20%, not {overlap}")
+        return {}
+    # Ultralytics rounds the window step, the common grid truncates it (0.33 at 640: 429 / 428)
+    if round(tile * (1 - overlap)) != int(tile * (1.0 - overlap)):
+        raise NotImplementedError(f"its tile step at overlap {overlap} differs by a pixel")
+    return {"tile_overlap": overlap}
 
 
 def _with_half(model: torch.nn.Module, enabled: bool) -> torch.nn.Module:

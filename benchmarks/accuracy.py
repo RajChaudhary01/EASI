@@ -13,9 +13,10 @@ input size, so differences come from slicing and merging alone. Methods:
 * ``sahi:nms-iou`` / ``sahi:nmm-iou``: obss/sahi with NMS or NMM merging on IoU 0.5
   (opt in with ``--methods``; not in the default list the published runs used).
 * ``ultralytics-tile`` / ``ultralytics-tile:iou0.5``: Ultralytics' own tiled inference
-  (``predict(tile=...)``, ultralytics >= 8.4.204; Ultralytics models only, overlap 0.2 only,
-  its windows are fixed at 20%) at NMS IoU 0.7 (every library's per-tile NMS) or 0.5 (its
-  newer default and the merge threshold of obss/sahi and supervision). Opt in.
+  (``predict(tile=...)``, ultralytics >= 8.4.204; Ultralytics models only; overlap 0.2 only
+  without ``tile_overlap``, which 8.4.216 and older lack) at NMS IoU 0.7 (every library's
+  per-tile NMS) or 0.5 (its newer default and the merge threshold of obss/sahi and
+  supervision). Opt in.
 * ``easi:<mode>``: ``seam_wbf``, ``wbf`` and ``nms``. Accuracy mode (opt-in, slower)
   adds suffixes: ``+full`` (``full_frame_pass``), ``+full<N>`` (``full_frame_size=N``, e.g.
   ``+full1280``) and ``+flip`` (``flip_tta``), e.g. ``easi:seam_wbf+full1280+flip``;
@@ -425,10 +426,9 @@ def make_predictor(
         return predict
 
     if method in ULTRALYTICS_TILE:
-        if args.overlap != 0.2:
-            raise NotImplementedError(f"its tile windows overlap 20%, not {args.overlap}")
         tiled = model.tile_predictor(args.conf, device, args.imgsz, args.slice, args.batch,
-                                     iou=ULTRALYTICS_TILE[method])  # fmt: skip
+                                     iou=ULTRALYTICS_TILE[method],
+                                     overlap=args.overlap)  # fmt: skip
 
         def predict(path: Path):
             rgb = np.asarray(Image.open(path).convert("RGB"))
