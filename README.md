@@ -8,6 +8,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/RajChaudhary01/EASI/blob/main/LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-CPU%20%7C%20Apple%20MPS%20%7C%20CUDA%20%7C%20ROCm-1f4fd8)](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Docs](https://img.shields.io/badge/docs-easi.rajchaudhary.in-1f4fd8)](https://easi.rajchaudhary.in)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RajChaudhary01/EASI/blob/main/examples/quickstart.ipynb)
 
 <!-- nav:start -->
@@ -119,6 +120,9 @@ Or [try it in the browser first](https://colab.research.google.com/github/RajCha
 The [notebook](https://github.com/RajChaudhary01/EASI/blob/main/examples/quickstart.ipynb)
 runs plain YOLO, obss/sahi, supervision and EASI on a VisDrone image, checks every box against
 the labels as correct, wrong or missed, and times each method.
+There is also a [Kaggle version](https://github.com/RajChaudhary01/EASI/blob/main/examples/quickstart_kaggle.ipynb)
+of it: download it, then import it in a Kaggle notebook (*File → Import Notebook*) with a
+**GPU T4 x2** session and Internet on.
 
 ## Quickstart
 
@@ -591,7 +595,8 @@ models, and exported RT-DETR is not supported yet.
 
 ## Documentation
 
-- [Documentation index](https://github.com/RajChaudhary01/EASI/blob/main/docs/README.md) — the guides and benchmark pages.
+- **[Documentation site](https://easi.rajchaudhary.in)**: guides, API reference and benchmark results.
+- [Documentation index](https://github.com/RajChaudhary01/EASI/blob/main/docs/README.md): the same pages as files in this repository.
 - [Options and the evidence](https://github.com/RajChaudhary01/EASI/blob/main/docs/OPTIONS.md) ·
   [Quickstart: inputs and precision](https://github.com/RajChaudhary01/EASI/blob/main/docs/QUICKSTART.md) ·
   [Threads](https://github.com/RajChaudhary01/EASI/blob/main/docs/THREADS.md) ·

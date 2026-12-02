@@ -2,7 +2,7 @@
 
 Every option measured for v0.1.0, with the numbers behind it. Most jobs need none of them:
 the defaults are the fastest general choice. The six-line "which option do I want?" table is in
-the [README](../README.md#tuning); this page is the reference behind it.
+the [README](https://github.com/RajChaudhary01/EASI/blob/main/README.md#tuning); this page is the reference behind it.
 
 | Want | Use |
 |---|---|
@@ -28,4 +28,4 @@ TensorRT engines run only on the GPU model, driver and TensorRT version they wer
 build them with `export_tensorrt` on the machine that will run them (a mismatched engine raises
 an error that says so), or ship the `.pt` weights.
 
-Back to the [README](../README.md).
+Back to the [README](https://github.com/RajChaudhary01/EASI/blob/main/README.md).

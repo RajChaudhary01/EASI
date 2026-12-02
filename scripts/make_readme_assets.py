@@ -1211,7 +1211,7 @@ def first_sample(out: Path, box) -> None:
     _, box, pieces, _ = case
     print(f"first sample: car {[round(float(v)) for v in box]}, {len(pieces)} pieces, near {near}")
     rects = _tiles_for_case(windows, pieces, box)
-    tiles = [(rect, TILE_COLORS[i], f"Tile {'AB'[i]}") for i, rect in enumerate(rects)]
+    tiles = [(rect, HERO_TILES[i], f"Tile {'AB'[i]}") for i, rect in enumerate(rects)]
     _seam_gif(out.with_name("seam-fusion-card.webp"), image, windows, tiles, box, pieces, card=True)
     _seam_gif(out, image, windows, tiles, box, pieces, floating=True)
 
@@ -1347,6 +1347,8 @@ HERO_PICTURE_Y = 234  # their top edge
 HERO_TILES = ("#ff5a5f", "#a3121a")  # tile A, tile B: edges and tags
 HERO_PIECES = ("#d6deef", LIGHT_BLUE)  # the two pieces of tiled NMS
 HERO_TWICE = "#7e8fae"  # the "2 boxes" count
+HERO_PIECES_ANIM = (HERO_TWICE, LIGHT_BLUE)  # the animation's pieces: dark enough for white tags
+TINT_TILE_A, TINT_TILE_B = "#ffe9ea", "#f6e1e2"  # pale tints of the tile colours
 
 
 def hero_svg(photo: str, crop, tiles, box, pieces) -> tuple[str, int]:
@@ -1601,8 +1603,8 @@ def _save_webp(path: Path, frames, durations, quality: int = 80) -> None:
 def _seam_gif(
     path: Path, image, windows, tiles, box, pieces, floating: bool = False, card: bool = False
 ) -> None:
-    """One continuous animation: the whole frame, two neighbouring tiles A (blue) and B
-    (orange) filled in, a smooth zoom onto the car on their seam, what each tile sees, and the
+    """One continuous animation: the whole frame, two neighbouring tiles A (red) and B
+    (dark red) filled in, a smooth zoom onto the car on their seam, what each tile sees, and the
     fusion of the two pieces. Same case as the hero figure. ``floating=True`` is the variant
     with no card frame, bottom bar or footer: the photo fills the frame and the title, the
     step bar and the label float over it. The photo credit is in the README caption."""
@@ -1659,7 +1661,7 @@ def _seam_gif(
     pieces = sorted((shift(p) for p in pieces), key=lambda item: item[0])
     fused = shift(box)
     tile_a, tile_b = (shift(rect) for rect, _, _ in tiles)
-    colors = {"A": TILE_COLORS[0], "B": TILE_COLORS[1]}
+    colors = {"A": HERO_TILES[0], "B": HERO_TILES[1]}
     cols = sorted({(w.x1, w.x2) for w in windows})
     rows = sorted({(w.y1 + pad, w.y2 + pad) for w in windows})
 
@@ -1684,11 +1686,11 @@ def _seam_gif(
     total_steps = 8
     overlap_px = int(round(tile_a[2] - tile_b[0]))  # real overlap of the two chosen tiles
     chip_styles = {
-        "overlap": (f"Tiles overlap by {overlap_px} px", INK, "#fff3b0"),
-        "a": ("Tile A: 1 piece of the car", TILE_COLORS[0], TINT_BLUE),
-        "b": ("Tile B: the other piece", "#b4530a", "#fdeedd"),
-        "both": (f"NMS keeps {len(pieces)} partial boxes", PIECE_COLORS[0], TINT_BAD),
-        "fused": ("One box for one car", GOOD, TINT_GOOD),
+        "overlap": (f"Tiles overlap by {overlap_px} px", INK, LAVENDER),
+        "a": ("Tile A: 1 piece of the car", HERO_TILES[0], TINT_TILE_A),
+        "b": ("Tile B: the other piece", HERO_TILES[1], TINT_TILE_B),
+        "both": (f"NMS keeps {len(pieces)} partial boxes", HERO_TWICE, LAVENDER),
+        "fused": ("One box for one car", BLUE, TINT_BLUE),
     }
     fonts = {}
 
@@ -1838,7 +1840,7 @@ def _seam_gif(
                 x -= int(draw.textlength(name, font=ui(16)))
                 _text_mid(draw, (x, 37), name, ui(16), MUTED)
                 x -= 22
-                smooth(c, [x, 30, x + 15, 45], 4, TILE_COLORS[index])
+                smooth(c, [x, 30, x + 15, 45], 4, HERO_TILES[index])
                 x -= 18
 
         blended(canvas, min(1.0, state["tiles"]), legend)
@@ -1879,7 +1881,7 @@ def _seam_gif(
                 x -= int(draw.textlength(name, font=ui(15)))
                 _text_mid(draw, (x, 39), name, ui(15), "#ffffff")
                 x -= 20
-                smooth(canvas, [x, 33, x + 13, 46], 4, TILE_COLORS[index])
+                smooth(canvas, [x, 33, x + 13, 46], 4, HERO_TILES[index])
                 x -= 16
 
         if state["chip"]:  # the label, centred at the bottom
@@ -2000,7 +2002,7 @@ def _seam_gif(
                         tag_x0 + sum(tag_ws[:index]) + 8 * index if floating else 10 + index * 86
                     )
                     smooth(
-                        shade, [tag_x, 10, tag_x + tag_w, 36], 8, (*_rgb(TILE_COLORS[index]), 255)
+                        shade, [tag_x, 10, tag_x + tag_w, 36], 8, (*_rgb(HERO_TILES[index]), 255)
                     )
                     white = (255, 255, 255, 255)
                     _text_mid(pen, (tag_x + 9, 23), name, font(13), white)
@@ -2019,7 +2021,7 @@ def _seam_gif(
             if alpha <= 0:
                 continue
             rect = [piece[i] + (fused[i] - piece[i]) * morph for i in range(4)]
-            color = _mix(PIECE_COLORS[index % 2], GOOD, morph)
+            color = _mix(HERO_PIECES_ANIM[index % 2], BLUE, morph)
             # tags switch on and off instead of fading: a half-faded tag is unreadable
             if morph < 0.2:
                 tag, tag_alpha = f"Piece {index + 1}", float(alpha > 0.85)
@@ -2027,8 +2029,8 @@ def _seam_gif(
                 tag, tag_alpha = "One box", 1.0
             else:
                 tag, tag_alpha = "", 0.0
-            if card:  # keep each colour while the boxes slide, turn green as they meet
-                color = _mix(PIECE_COLORS[index % 2], GOOD, _ease(max(0.0, morph * 2 - 1)))
+            if card:  # keep each colour while the boxes slide, turn blue as they meet
+                color = _mix(HERO_PIECES_ANIM[index % 2], BLUE, _ease(max(0.0, morph * 2 - 1)))
                 if morph < 0.3:
                     tag = f"Piece {index + 1}"
                     tag_alpha = max(0.0, alpha * 2 - 1) * (1 - morph / 0.3)
@@ -2161,7 +2163,7 @@ def _seam_gif(
         morph=e, dim=e, edge=1 - e, quiet=0.7 + 0.3 * e,
         chip="fused" if e > 0.5 else "both",
         progress=0.68 + 0.32 * f))  # fmt: skip
-    add(2500 if card else 4000, progress=1.0)  # the card opens on this result again
+    add(800 if card else 4000, progress=1.0)  # the card opens on this result again: no pause here
 
     if card:  # split the pauses, so the rail keeps moving, and time each step
         split = []
@@ -2191,19 +2193,12 @@ def _seam_gif(
     frames = [render(state) for state, _ in timeline]
     durations = [ms for _, ms in timeline]
     if card:
-        # open on the payoff (two boxes, then one), so the first seconds and a still of the
-        # first frame show what the library is about; then tell the whole story
-        two = frames[max(i for i, (state, _) in enumerate(timeline) if state["step"] == 7)]
-        one, start = frames[-1], frames[0]
-
-        def dissolve(a, b):
-            return [Image.blend(a, b, _ease(i / 10)) for i in range(1, 10)]
-
-        opening = [two, *dissolve(two, one), one, *dissolve(one, start)]
-        hold = [1400, *[50] * 9, 1600, *[50] * 9]
-        closing = dissolve(one, two)  # the loop: the last frame dissolves into the first
-        frames = [*opening, *frames, *closing]
-        durations = [*hold, *durations, *[50] * len(closing)]
+        # open on the finished result (one box), so the first seconds and a still of the first
+        # frame show what the library is about. The story ends on that same frame, so the loop
+        # is seamless there; the only cut is from the result back to the plain photo. No
+        # cross-fades: a blend of two frames lays one caption over the other.
+        frames = [frames[-1], *frames]
+        durations = [1400, *durations]
     if card:
         # about 15 frames a second and a lower quality halve the file; the frame time is kept
         frames, durations = _join_short_frames(frames, durations)
@@ -2221,12 +2216,12 @@ def _seam_gif(
         strip.paste(item, (0, index * size[1]))
     photo = strip.quantize(colors=150, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     theme = [
-        BG, CARD, INK, MUTED, GRID, BORDER, SEAM, BAD, GOOD, "#8e44d6", TINT_BAD, TINT_GOOD,
-        TINT_BLUE, "#fff3b0", "#ffffff", TILE_COLORS[1], COLORS["EASI"], "#fdeedd", "#b4530a",
+        BG, CARD, INK, MUTED, GRID, BORDER, LAVENDER, TINT_BLUE, "#ffffff", BLUE, LIGHT_BLUE,
+        HERO_TWICE, *HERO_TILES, TINT_TILE_A, TINT_TILE_B,
     ]  # fmt: skip
     palette_colors = [_rgb(item) for item in theme]
-    for index in (0, 1):  # the pieces' colours on their way to the fused box's green
-        palette_colors += [_mix(PIECE_COLORS[index], GOOD, step / 5) for step in range(1, 5)]
+    for index in (0, 1):  # the pieces' colours on their way to the fused box's blue
+        palette_colors += [_mix(HERO_PIECES_ANIM[index], BLUE, step / 5) for step in range(1, 5)]
     flat = list(photo.getpalette()[: 150 * 3])
     for colour in palette_colors[: 256 - 150]:
         flat += list(colour)

@@ -1,0 +1,7 @@
+# Build the documentation site: pip install -r requirements-docs.txt && zensical serve
+# (mkdocs.yml also builds with mkdocs-material: pip install "mkdocs>=1.6,<2" "mkdocs-material>=9.5,<10"
+# and run mkdocs build)
+zensical>=0.1.4,<0.2
+mkdocstrings[python]>=0.26
+# lets mkdocstrings wrap long signatures over several lines
+ruff

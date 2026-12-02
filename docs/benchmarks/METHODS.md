@@ -35,6 +35,7 @@ a small part of the time. No NMS run was made with 320 px tiles or on SODA-D: ob
 scores there are its forced GreedyNMM merge.
 
 **Speed** (`benchmarks/speed.py`).
+
 - One 4000 px photo (`dodger_lot_4000.jpg`), resized to each resolution (1080p, 4K, 8K).
 - Each method runs 2 warm-up calls that are not timed. The warm-up covers CUDA context
   setup, cuDNN autotuning and EASI's one-time CUDA graph build (`compile="auto"`). Then 10
@@ -43,19 +44,20 @@ scores there are its forced GreedyNMM merge.
 - Each call is timed as wall-clock time with a CUDA synchronize at the end, so all queued GPU
   work is counted. The page reports the median and p95, and FPS = 1000 / median ms.
 - What a call includes:
-  - `easi[vram]`: the frame is already a tensor on the GPU, as from a GPU video decoder or
-    camera pipeline. The call is slicing, inference and fusion.
-  - `easi[host]`: the frame starts as a NumPy array in CPU memory; the upload to the GPU is
-    included.
-  - `sahi`, `supervision` and `ultralytics-tile`: the frame starts as a NumPy array in CPU
-    memory (RGB for sahi, BGR for supervision and Ultralytics, each library's expected order). The call includes everything the
-    library does with it: cropping, moving tiles to the GPU, inference and merging.
-  - No method includes reading or decoding the image file.
+    - `easi[vram]`: the frame is already a tensor on the GPU, as from a GPU video decoder or
+      camera pipeline. The call is slicing, inference and fusion.
+    - `easi[host]`: the frame starts as a NumPy array in CPU memory; the upload to the GPU is
+      included.
+    - `sahi`, `supervision` and `ultralytics-tile`: the frame starts as a NumPy array in CPU
+      memory (RGB for sahi, BGR for supervision and Ultralytics, each library's expected order). The call includes everything the
+      library does with it: cropping, moving tiles to the GPU, inference and merging.
+    - No method includes reading or decoding the image file.
 - The page also reports peak CUDA memory, the number of output boxes and a per-stage
   breakdown. EASI stages are measured with CUDA events on separate runs, so they do not
   slow the timed calls. sahi stages are its own `durations_in_seconds`.
 
 **Accuracy** (`benchmarks/accuracy.py`).
+
 - COCO AP / AP50 with pycocotools on VisDrone2019-DET val and test-dev, plus DOTA.
 - Up to 500 detections per image, as in the official VisDrone toolkit. Confidence threshold
   0.05 for AP, the same for every method.
@@ -79,6 +81,7 @@ the object but not all of it. Every other object becomes an ignore region. Seam 
 the step where fusion matters: merging the pieces of one object cut by tile edges.
 
 **Confidence intervals** (`benchmarks/paired_bootstrap.py`).
+
 - AP differences between two fusion variants are computed on the same cached tile
   detections, so only the fusion step differs.
 - Images are resampled with replacement 200 times, the same resample for both variants. The
@@ -89,6 +92,7 @@ the step where fusion matters: merging the pieces of one object cut by tile edge
 
 **Notes on the other libraries' settings.** Each library runs with its best setting for a
 GPU, and these are the settings we tried and did not use, so nobody has to rediscover them:
+
 - supervision `InferenceSlicer(thread_workers=N)`: with one shared model on one GPU, more
   threads make it much slower, not faster (seconds per frame at 4K and 8K). Its own docstring
   says so: for GPU models use `batch_size > 1` with `thread_workers=1`. Ultralytics also

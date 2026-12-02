@@ -62,7 +62,7 @@ dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.4", "numba>=0.59"]
 [project.urls]
 Homepage = "https://github.com/RajChaudhary01/EASI"
 Issues = "https://github.com/RajChaudhary01/EASI/issues"
-Documentation = "https://github.com/RajChaudhary01/EASI/blob/main/docs/README.md"
+Documentation = "https://easi.rajchaudhary.in"
 Changelog = "https://github.com/RajChaudhary01/EASI/blob/main/CHANGELOG.md"
 Benchmarks = "https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md"
 

@@ -1,0 +1,133 @@
+site_name: EASI
+site_description: GPU-native sliced inference for high-resolution object detection, in pure PyTorch.
+site_url: https://easi.rajchaudhary.in/
+repo_url: https://github.com/RajChaudhary01/EASI
+repo_name: RajChaudhary01/EASI
+edit_uri: edit/main/docs/
+copyright: Code under Apache-2.0. Figures under their own licenses, see Credits.
+
+theme:
+  name: material
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - navigation.instant.progress
+    - search.suggest
+    - search.highlight
+    - toc.follow
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - stylesheets/easi.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/RajChaudhary01/EASI
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/easi-cv/
+
+# The folder README is not a page (the front page is index.md).
+exclude_docs: |
+  README.md
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_root_heading: true
+            show_root_full_path: false
+            show_source: false
+            show_signature_annotations: true
+            separate_signature: true
+            line_length: 80
+            merge_init_into_class: true
+            members_order: source
+            heading_level: 2
+            show_if_no_docstring: false
+            filters: ["!^_"]
+
+nav:
+  - Home: index.md
+  - Guides:
+      - Get started:
+          - Installation: installation.md
+          - Inputs, buffers, precision: QUICKSTART.md
+      - Tune and integrate:
+          - Options and evidence: OPTIONS.md
+          - Threads and streams: THREADS.md
+          - Migrate from SAHI or supervision: MIGRATION.md
+  - API reference:
+      - Overview: api/index.md
+      - easi.predict: api/predict.md
+      - EASI engine: api/engine.md
+      - Adapters: api/adapters.md
+      - Detections: api/detections.md
+      - Post-processing: api/postprocess.md
+      - Images, slicing, utilities: api/utilities.md
+  - Benchmarks:
+      - Results: benchmarks/results.md
+      - How we measure: benchmarks/METHODS.md
+      - Ultralytics val cross-check: benchmarks/ULTRALYTICS_VAL_CROSSCHECK.md
+      - Apple M3 Pro: benchmarks/2026-11-27-apple-m3-pro.md
+      - AMD RX 9070 XT: benchmarks/2026-11-16-amd-rx9070xt.md
+      - Fusion ablation: benchmarks/2026-10-20-fusion-ablation.md
+  - More:
+      - Roadmap notes: ROADMAP_NOTES.md
+      - Changelog: changelog.md
+      - Contributing: contributing.md
+      - Image credits: assets/CREDITS.md

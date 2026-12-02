@@ -14,7 +14,7 @@ result.object_prediction_list
 ```
 
 `detection_model` can be a sahi `UltralyticsDetectionModel` or any EASI detector; the
-[module docstring](../src/easi/compat.py) lists the differences from sahi.
+[module docstring](https://github.com/RajChaudhary01/EASI/blob/main/src/easi/compat.py) lists the differences from sahi.
 
 ## Coming from supervision's `InferenceSlicer`
 
