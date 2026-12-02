@@ -84,6 +84,8 @@ the step where fusion matters: merging the pieces of one object cut by tile edge
 - Images are resampled with replacement 200 times, the same resample for both variants. The
   interval is the 2.5th to 97.5th percentile of AP(b) − AP(a).
 - A difference counts as real only when its 95% interval excludes 0.
+- The "default" variant is the library's own `fuse()` with no options (`v0.1.1-default`); a test
+  keeps the script's default equal to it.
 
 **Notes on the other libraries' settings.** Each library runs with its best setting for a
 GPU, and these are the settings we tried and did not use, so nobody has to rediscover them:

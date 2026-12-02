@@ -148,7 +148,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("caches", type=Path, nargs="+")
     parser.add_argument("--a", default="nms")
-    parser.add_argument("--b", default="v0.1-default")
+    parser.add_argument("--b", default="v0.1.1-default", help="the library's fuse() default")
     parser.add_argument("--resamples", type=int, default=200)
     parser.add_argument("--jobs", type=int, default=os.cpu_count(), help="caches in parallel")
     parser.add_argument("--seam", action="store_true", help="seam AP instead of AP")

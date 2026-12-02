@@ -227,7 +227,7 @@ EASI's column is in bold.
 | Speed, TensorRT yolo11n 4K, frame from CPU (ms/frame) | **19.2** | 46.0 | 105.4 | 43.1 |
 | Speed, TensorRT yolo11n 4K, frame already on GPU (ms/frame) | **13.9** |  |  |  |
 | Accuracy, yolo11s-visdrone-tiles at 640 px tiles, VisDrone test-dev, FP16 (AP / AP50) | **0.262 / 0.438** | 0.251 / 0.425 | 0.251 / 0.425 | 0.262 / 0.435 |
-| Seam AP gain over NMS, x100 [95% CI] | **+0.61 [+0.38, +0.90]** |  |  |  |
+| Seam AP gain over NMS, x100 [95% CI] | **+1.84 [+1.63, +2.09]** |  |  |  |
 <!-- results:end -->
 
 obss/sahi is shown as it runs at this confidence threshold (0.05): below 0.1 it switches from
