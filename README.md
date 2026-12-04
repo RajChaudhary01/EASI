@@ -4,10 +4,9 @@
 
 [![CI](https://github.com/RajChaudhary01/EASI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RajChaudhary01/EASI/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/easi-cv.svg)](https://pypi.org/project/easi-cv/)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB)](https://github.com/RajChaudhary01/EASI/blob/main/pyproject.toml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/RajChaudhary01/EASI/blob/main/LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24817012.svg)](https://doi.org/10.5281/zenodo.24817012)
 [![Platforms](https://img.shields.io/badge/platforms-CPU%20%7C%20Apple%20MPS%20%7C%20CUDA%20%7C%20ROCm-1f4fd8)](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Docs](https://img.shields.io/badge/docs-easi.rajchaudhary.in-1f4fd8)](https://easi.rajchaudhary.in)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RajChaudhary01/EASI/blob/main/examples/quickstart.ipynb)
 [![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/rajchaudhary01/easi-4-3x-fps-yolo11-v8-0-07-ap-vs-sahi)
@@ -25,9 +24,9 @@
 <!-- nav:end -->
 
 **GPU-native sliced inference for high-resolution object detection, in pure PyTorch.**<br>
-**43 FPS on 4K** · **2.3x faster than Ultralytics' tiling** · **up to 5x faster than SAHI**
+**43 FPS on 4K** · **up to 2.3x faster than Ultralytics' tiling** · **up to 5x faster than SAHI**
 
-*Status: v0.1.1, tested on CPU, Apple MPS (M3 Pro), NVIDIA CUDA and AMD ROCm (Radeon RX 9070 XT). The CUDA and ROCm checks and every benchmark number are from v0.1.0; 0.1.1 changes none of them.*
+*Status: v0.1.1, tested on CPU, Apple MPS (M3 Pro), NVIDIA CUDA and AMD ROCm (Radeon RX 9070 XT). The CUDA and ROCm checks and the headline benchmark tables are from v0.1.0. 0.1.1 adds the low-end GPU, tile-overlap and matched-recall results and recomputes one interval, the seam gain over NMS.*
 
 Run any detector on 4K and 8K drone, aerial, satellite and CCTV images without shrinking them: EASI
 slices the frame on the GPU, detects overlapping tiles in batches, and merges objects cut by a tile

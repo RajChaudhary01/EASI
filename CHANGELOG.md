@@ -4,7 +4,8 @@ All notable changes to this project are documented here.
 
 ## 0.1.1 (2026-12-04)
 
-Small fixes, the documentation site and PyPI page details. No benchmark number changes.
+Small fixes, the documentation site and new benchmarks. The 0.1.0 results table is unchanged. One
+interval is recomputed with the released merge: the seam gain over NMS, from +0.61 to +1.84 AP x100.
 
 - `HuggingFaceAdapter(..., decode="max")` scores RF-DETR with a sigmoid, not a softmax. The
   default `decode="processor"` was already correct.

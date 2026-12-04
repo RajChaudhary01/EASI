@@ -28,7 +28,7 @@ a tile edge back into one box.
 
 <div class="stats" markdown>
 <div markdown><strong>43 FPS</strong><span>on 4K, yolo11n, RTX 3090</span></div>
-<div markdown><strong>2.3x</strong><span>faster than Ultralytics' tiling</span></div>
+<div markdown><strong>up to 2.3x</strong><span>faster than Ultralytics' tiling</span></div>
 <div markdown><strong>up to 5x</strong><span>faster than SAHI</span></div>
 </div>
 
