@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "easi-cv"
-version = "0.1.0"
+version = "0.1.1"
 description = "GPU-native sliced inference for high-resolution object detection in pure PyTorch"
 readme = "README.pypi.md"
 requires-python = ">=3.10"
@@ -12,6 +12,9 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Raj Chaudhary" }]
 keywords = [
+  "easi",
+  "easi-cv",
+  "edge-aware-sliced-inference",
   "computer-vision",
   "sliced-inference",
   "sahi",

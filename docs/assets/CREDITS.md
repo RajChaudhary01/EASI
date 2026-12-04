@@ -76,6 +76,18 @@ The benchmark frames, VisDrone and DOTA are used under their own terms (VisDrone
 non-commercial research use). They are not redistributed here; see
 [`docs/benchmarks/METHODS.md`](../benchmarks/METHODS.md).
 
+## `pr-curves.svg`, `wrong-boxes.svg`
+
+Drawn by `scripts/make_readme_assets.py` from `docs/benchmarks/pr-curves-test-dev.json` and
+`docs/benchmarks/pr-curves-val.json` (the Kaggle FP16 precision-at-matched-recall run). No
+photograph. Apache-2.0, same as the code.
+
+## `speed-low-end-4060ti.svg`, `speed-low-end-t4.svg`
+
+Drawn from the numbers on
+[`docs/benchmarks/2026-12-03-low-end-t4-4060ti.md`](../benchmarks/2026-12-03-low-end-t4-4060ti.md).
+No photograph. Apache-2.0, same as the code.
+
 ## `works-with.svg`
 
 Drawn by `scripts/make_readme_assets.py` (no photograph, no logos); names only the model

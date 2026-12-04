@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased
+## 0.1.1 (2026-12-04)
 
-On `main`, not yet released on PyPI.
+Small fixes, the documentation site and PyPI page details. No benchmark number changes.
 
 - `HuggingFaceAdapter(..., decode="max")` scores RF-DETR with a sigmoid, not a softmax. The
   default `decode="processor"` was already correct.
@@ -14,8 +14,19 @@ On `main`, not yet released on PyPI.
   CCTV video (intro and FAQ).
 - Benchmarks: Ultralytics' own tiling gets the other libraries' overlap where the installed
   version has `tile_overlap`. The published results are unchanged.
+- README and results: the seam-gain interval over NMS is recomputed with the released merge
+  (+1.84 AP x100, 95% CI [+1.63, +2.09]; the 0.1.0 row measured the merge before the whole-view
+  gate and showed +0.61). Added: low-end GPU results (RTX 4060 Ti 8 GB, Kaggle T4), precision at
+  matched recall, the SODA-D held-out check, how the fine-tuned model was trained, and obss/sahi's
+  behaviour below confidence 0.1.
+- Documentation site at https://easi.rajchaudhary.in with link previews, a sitemap, `robots.txt`
+  and `llms.txt`; the PyPI `Documentation` link now points to it.
+- Results and README: a tile-overlap study (20%, 10%, 5%, 0%) on 9 models and the fine-tuned yolo11s. The seam join's AP gain over the same merge without it grows as the overlap shrinks (fine-tuned yolo11s, VisDrone val: +0.11 at 20%, +0.32 at 10%, +1.12 at 0%), EASI beats tiled NMS and Ultralytics' `merge_tiles` at every overlap tested, and 10% overlap costs 0.26 AP or less against 20%. No library change.
+- A Kaggle version of the quickstart notebook (`examples/quickstart_kaggle.ipynb`).
+- Package metadata: new keywords (`easi`, `easi-cv`, `edge-aware-sliced-inference`, `cctv`,
+  `video-analytics`).
 
-## 0.1.0 — 2026-11-30
+## 0.1.0 (2026-11-30)
 
 - Status from `README.md`: implemented and tested on CPU, Apple MPS, CUDA and AMD ROCm.
 - The headline results table comes from the final benchmark run on the frozen release commit;

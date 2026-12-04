@@ -10,6 +10,7 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Docs](https://img.shields.io/badge/docs-easi.rajchaudhary.in-1f4fd8)](https://easi.rajchaudhary.in)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/RajChaudhary01/EASI/blob/main/examples/quickstart.ipynb)
+[![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/rajchaudhary01/easi-4-3x-fps-yolo11-v8-0-07-ap-vs-sahi)
 
 <!-- nav:start -->
 [Why](#why) ·
@@ -24,9 +25,9 @@
 <!-- nav:end -->
 
 **GPU-native sliced inference for high-resolution object detection, in pure PyTorch.**<br>
-⚡ **43 FPS on 4K** · **2.3x faster than Ultralytics' tiling** · **up to 5x faster than SAHI**
+**43 FPS on 4K** · **2.3x faster than Ultralytics' tiling** · **up to 5x faster than SAHI**
 
-*Status: v0.1.0, tested on CPU, Apple MPS (M3 Pro), NVIDIA CUDA and AMD ROCm (Radeon RX 9070 XT).*
+*Status: v0.1.1, tested on CPU, Apple MPS (M3 Pro), NVIDIA CUDA and AMD ROCm (Radeon RX 9070 XT). The CUDA and ROCm checks and every benchmark number are from v0.1.0; 0.1.1 changes none of them.*
 
 Run any detector on 4K and 8K drone, aerial, satellite and CCTV images without shrinking them: EASI
 slices the frame on the GPU, detects overlapping tiles in batches, and merges objects cut by a tile
@@ -49,14 +50,12 @@ Apache-2.0).</sub>
 
 ![One car cut by a tile seam: tiled NMS keeps two partial boxes, one per tile; EASI fuses them into one box. YOLO11n, 640 px tiles with 20% overlap, other detections hidden](docs/assets/seam-before-after.jpg)
 
-**Your 4K camera sees the car. Your detector may not.** A 4K frame holds 8.3 million pixels; resized
-for a 640 px detector, about 230 thousand are left, and a **30 px car shrinks to 5 px**. That is how
-**small objects** vanish from drone, satellite and 4K/8K imagery.
+A 4K frame holds 8.3 million pixels. Resized for a 640 px detector, about 230 thousand are left, and
+a 30 px car shrinks to 5 px. That is how small objects vanish from drone, satellite and 4K/8K imagery.
 
 Sliced inference ([SAHI](https://github.com/obss/sahi), Akyon et al., ICIP 2022) wins those pixels
-back by running the detector on **overlapping tiles**. But it brings two new problems: dozens of
-tiles take time, and anything lying on a tile edge **comes out in pieces**.<br>
-EASI is built for both.
+back by running the detector on overlapping tiles. It brings two problems of its own: dozens of
+tiles take time, and anything lying on a tile edge comes out in pieces. EASI addresses both.
 
 - **Cut on the GPU, stay on the GPU.** Tiles are cropped from the frame tensor in batches and stay
   on the device until detection is done: **23.0 ms for a 4K frame** (yolo11n, FP16, RTX 3090), with
@@ -91,6 +90,11 @@ Frames per second at 1080p, 4K and 8K, with the same weights, tiles and batch si
 
 [![Frames per second at 1080p, 4K and 8K: EASI 155, 43 and 9.5 fps, the next fastest library 59, 19 and 5.0 fps](docs/assets/speed-fps.svg)](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md#speed-at-other-frame-sizes)
 
+On smaller GPUs the lead holds: with yolo11s in FP16, EASI runs 61, 16 and 3.6 fps at 1080p, 4K and 8K on an
+RTX 4060 Ti 8 GB (1.4-1.5x the next fastest library) and 30, 7.4 and 1.6 fps on a free Kaggle T4 (1.3-1.5x).
+Both hosts had about 4 CPU cores, and the 4060 Ti is faster than a laptop RTX 4050:
+[setup and caveats](#on-a-low-end-gpu).
+
 The same 4K frame in each library, on one time scale:
 
 ![One 4K frame per library: EASI 23.0 ms, Ultralytics tile 51.9, supervision 54.6, obss/sahi 113.6; stage split for EASI and obss/sahi, total only for the other two](docs/assets/library-time.svg)
@@ -121,8 +125,9 @@ The [notebook](https://github.com/RajChaudhary01/EASI/blob/main/examples/quickst
 runs plain YOLO, obss/sahi, supervision and EASI on a VisDrone image, checks every box against
 the labels as correct, wrong or missed, and times each method.
 There is also a [Kaggle version](https://github.com/RajChaudhary01/EASI/blob/main/examples/quickstart_kaggle.ipynb)
-of it: download it, then import it in a Kaggle notebook (*File → Import Notebook*) with a
-**GPU T4 x2** session and Internet on.
+of it, plus a live [548-image VisDrone benchmark on Kaggle T4](https://www.kaggle.com/code/rajchaudhary01/easi-4-3x-fps-yolo11-v8-0-07-ap-vs-sahi)
+comparing `plain YOLO`, `obss/sahi`, `supervision`, `Ultralytics (tile=640)`, and `EASI` across `yolo11s` and `yolov8x`.
+Download and import either notebook (*File → Import Notebook*) with a **GPU T4 x2** session and Internet on.
 
 ## Quickstart
 
@@ -205,12 +210,20 @@ with the measurements behind each in [Options and the evidence](https://github.c
 | Higher AP over all scores | `multi_label=True` | AP **+1.13 to +1.49** (fine-tuned yolo11s/n, FP16, VisDrone val and test-dev; separate multi-label runs, not on the results page), longer fusion; for ranking metrics, not a fixed threshold |
 | Fewer wrong boxes at tile edges | `edge_cleanup="aggressive"` | removes more edge pieces and loses fewer real objects than the first rule |
 | More accuracy, slower | `flip_tta=True` | **+0.02 to +0.77 AP** on all 13 COCO-trained models tested (VisDrone val; the fine-tuned model in the figure below gains +1.06); about **2x the time** with YOLO models |
-| Fewer tiles | `overlap_ratio=0.1` | **12.5% fewer tiles** at 4K, 17% at 8K, none at 1080p; seam fusion loses little accuracy at low overlap |
+| Fewer tiles | `overlap_ratio=0.1` | **12.5% fewer tiles** at 4K, 17% at 8K, none at 1080p; loses 0.26 AP or less against 20% overlap on the 10 VisDrone caches tested (chart below) |
 | No warm-up on the first frames | `UltralyticsAdapter(..., compile=False)` | skips the CUDA graph the default builds on the first call per batch size (**tens of seconds**, once) |
 
 The full-pass, zoom and multi-label numbers, and the figure below, come from one set of FP16 accuracy runs of the same fine-tuned weights, so they share the 0.3341 baseline. Of these studies the results page prints only the zoom row. The evidence for each is described in [Options and the evidence](https://github.com/RajChaudhary01/EASI/blob/main/docs/OPTIONS.md).
 
 ![Accuracy modes: VisDrone val AP for default, flip TTA, multi-label, full-frame pass, zoom and the combination](docs/assets/accuracy-modes.svg)
+
+The opt-in modes add low-score boxes, so at one fixed confidence (0.3) they show lower precision than the default. That is the threshold, not more mistakes: cut each setting where it finds as many correct boxes as the default, and zoom makes 13% fewer wrong boxes on test-dev and 17% fewer on val ([Precision at matched recall](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md#precision-at-matched-recall-yolo11s-visdrone-tiles-640-px-tiles-fp16)).
+
+![Wrong boxes per 100 correct ones at the default's recall, VisDrone test-dev and val, fine-tuned yolo11s FP16: zoom 1280 makes 13% fewer on test-dev and 17% fewer on val](docs/assets/wrong-boxes.svg)
+
+Seam fusion is what makes low overlap affordable. Cutting the overlap from 20% to 10% costs the fine-tuned yolo11s 0.13 AP on VisDrone val and 0.15 on test-dev, and the join's gain over the same merge without it grows as the overlap shrinks: +0.11 AP at 20%, +0.32 at 10% and +1.12 at 0% on val (paired 95% intervals exclude 0). EASI also beats tiled NMS and Ultralytics' `merge_tiles` at every overlap tested. All models, overlaps and the false-box check are on the [results page](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md#tile-overlap-and-the-seam-join).
+
+![AP against tile overlap, fine-tuned yolo11s on VisDrone val and test-dev: EASI loses the least as the overlap shrinks](docs/assets/overlap-ap.svg)
 
 ## Benchmarks
 
@@ -241,8 +254,9 @@ its GreedyNMM merge to NMS on IoU by itself. With GreedyNMM forced it scores 0.2
 **The fine-tuned model.** `yolo11s-visdrone-tiles` is yolo11s fine-tuned from its COCO weights on
 VisDrone train (all 10 classes) for 30 epochs, on full images plus 640 px tiles, with input size 640
 and batch 16. Every library in the comparison uses the same weights.
-`yolo11s-visdrone-tiles320` follows the same recipe with 320 px tiles enlarged to 640. The weights
-are not distributed. To train your own, run this from a clone of this repository after
+`yolo11s-visdrone-tiles320` follows the same recipe with 320 px tiles enlarged to 640. Both are
+on Hugging Face: [RajChaudhary01/easi-visdrone-yolo11](https://huggingface.co/RajChaudhary01/easi-visdrone-yolo11).
+They carry VisDrone's non-commercial research terms. To train your own, run this from a clone of this repository after
 `pip install -e ".[benchmarks]"` (it downloads VisDrone, about 1.4 GB, into `data/visdrone`):
 
 ```bash
@@ -276,6 +290,27 @@ What each time includes, and how the accuracy is scored: [methods](https://githu
 
 The same chart at 1080p and 8K, and the speed vs accuracy charts at 1080p, are on the
 [results page](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/results.md#speed-at-other-frame-sizes).
+
+### On a low-end GPU
+
+yolo11s in FP16, 640 px tiles at 20% overlap, batch 8, frame from CPU memory, the same weights, tiles and
+confidence for every library, median of 10 frames. Frames per second, higher is better.
+
+![Frames per second at 1080p, 4K and 8K on an RTX 4060 Ti 8 GB: EASI 61, 16 and 3.6 fps, the next fastest library 40, 11 and 2.5 fps](docs/assets/speed-low-end-4060ti.svg)
+
+![Frames per second at 1080p, 4K and 8K on a Kaggle T4: EASI 30, 7.4 and 1.6 fps, the next fastest library 21, 5.4 and 1.3 fps](docs/assets/speed-low-end-t4.svg)
+
+- **What these are.** A free Kaggle T4 with 4 vCPUs, and a rented RTX 4060 Ti 8 GB on an i7-7700K with a
+  3.84-core CPU quota. Neither is a laptop RTX 4050: the 4060 Ti is faster, and the CPU slice is smaller than a
+  typical gaming laptop's, so read the numbers as a rough floor.
+- **Smaller model, bigger lead.** With yolo11n the lead is 1.6-2.0x on both cards, and with TensorRT engines EASI stays ahead by a smaller margin.
+- **Memory.** EASI uses more GPU memory than the others because it runs tiles in batches: 1.4-1.8 GiB against
+  about 0.55-0.6 GiB at the driver. It fits in 8 GB, and every run with PyTorch's allocator capped at 4 and 6 GiB
+  finished.
+- **Few cores.** supervision's threaded mode collapses on 4 cores (0.5 fps at 4K on the 4060 Ti).
+
+Every library, the batch sweep, TensorRT, memory and run-to-run drift:
+[low-end results page](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/2026-12-03-low-end-t4-4060ti.md).
 
 4K frame time and AP per library, side by side (VisDrone10 in a chart: all 10 VisDrone classes,
 for fine-tuned models):
@@ -394,6 +429,9 @@ The reasoning and the thread-count caveat: [Threads and streams](https://github.
 - **TensorRT engines are tied to the stack.** Build them on the machine that will run them.
 - **Small GPUs.** `batch_size=32` and `batch_size="auto"` were slower than the default 8 on a
   12 GB RTX 3060 for some models; the default stays 8.
+- **GPU memory on small cards.** EASI batches tiles, so it needs about 1.4-1.8 GiB at the driver for yolo11s
+  FP16 against about 0.55-0.6 GiB for the others. It ran on a 4060 Ti 8 GB and, with PyTorch's allocator capped
+  at 4 and 6 GiB, on a T4; the cap does not shrink the CUDA context, so that is a hint, not proof, for a 6 GB card.
 - **320 px tiles need a model trained for them.** A model trained on 640 px tiles can lose AP at
   320 px, and 320 px tiles cost 2.5-4x the time (RTX 3090, FP16, 1080p-8K).
 - **Large-image pixel limit.** `easi.load_image` rejects images larger than
@@ -473,6 +511,19 @@ uses the Apple GPU on its own: [Apple results and setup](https://github.com/RajC
 tested on a Radeon RX 9070 XT under native Windows; Linux uses PyTorch's ROCm wheels but has not
 been run on an AMD card. The speed figures in this README come from an RTX 3090 unless they name
 another device: see [AMD results and setup](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/2026-11-16-amd-rx9070xt.md).
+
+</details>
+
+### Does EASI run well on a low-end or budget GPU?
+
+<details>
+<summary>Yes: 61 fps at 1080p on an RTX 4060 Ti 8 GB and 30 fps on a free Kaggle T4, yolo11s FP16.</summary>
+
+With the same weights, tiles and confidence, EASI was 1.4-1.5x the next fastest library on an RTX 4060 Ti 8 GB
+(61, 16 and 3.6 fps at 1080p, 4K and 8K) and 1.3-1.5x on a free Kaggle T4 (30, 7.4 and 1.6 fps). Both
+hosts had about 4 CPU cores, and neither is a laptop RTX 4050, so treat the numbers as a rough floor. EASI uses
+more GPU memory than the others (1.4-1.8 GiB against 0.55-0.6 GiB), which fits in 8 GB. See
+[On a low-end GPU](#on-a-low-end-gpu) and the [full results page](https://github.com/RajChaudhary01/EASI/blob/main/docs/benchmarks/2026-12-03-low-end-t4-4060ti.md).
 
 </details>
 

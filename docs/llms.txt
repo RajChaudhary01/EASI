@@ -1,0 +1,69 @@
+# EASI (`easi-cv`)
+
+> GPU-native sliced (tiled) inference for high-resolution object detection in pure PyTorch. Slices 1080p, 4K, and 8K frames on the device, runs detectors in batches, and merges objects split across tile edges back into one box.
+
+- Documentation: https://easi.rajchaudhary.in/
+- Repository: https://github.com/RajChaudhary01/EASI
+- PyPI package: https://pypi.org/project/easi-cv/
+- License: Apache-2.0
+- Requires: Python >=3.10, `torch>=2.2`, `torchvision>=0.17`
+
+## Install
+
+```bash
+pip install easi-cv
+pip install "easi-cv[ultralytics,fast]"
+```
+
+Optional extras: `ultralytics`, `transformers`, `supervision`, `sahi`, `fast` (Numba CPU merge), `all`.
+
+## Quickstart
+
+```python
+import easi
+
+det = easi.predict("drone_4k.jpg", "yolo11n.pt")  # CUDA -> MPS -> CPU
+det.boxes, det.scores, det.labels, det.names
+det.to_supervision()  # or det.to_coco(image_id=1)
+```
+
+Video / GPU tensor reuse:
+
+```python
+from easi import EASI, UltralyticsAdapter, load_image
+
+detector = UltralyticsAdapter("yolo11n.pt", conf=0.25)
+engine = EASI(slice_size=640, overlap_ratio=0.2, batch_size=8)
+det = engine.predict(load_image("frame.jpg", "cuda"), detector)
+```
+
+Supported `model` inputs: Ultralytics weights/exports (`"yolo11n.pt"`, `"rtdetr-l.pt"`, `"yolo11n.engine"`), `"torchvision:fasterrcnn_resnet50_fpn_v2"`, `"hf:PekingU/rtdetr_r50vd"`, a model object, or any callable mapping a `[B, 3, h, w]` batch to `B` tuples of `(boxes, scores, labels)`.
+
+## Guides
+
+- [Home](https://easi.rajchaudhary.in/): Overview, speed/accuracy comparisons against SAHI, supervision, and Ultralytics tiling.
+- [Installation](https://easi.rajchaudhary.in/installation/): Core package, optional extras, and Colab/Kaggle notebooks.
+- [Inputs, buffers, precision](https://easi.rajchaudhary.in/QUICKSTART/): Reusing `EASI`, `[3, H, W]` GPU tensor inputs, RGB NumPy/PIL inputs, `register_frame_buffer`, and FP16/FP32 precision.
+- [Options and evidence](https://easi.rajchaudhary.in/OPTIONS/): `batch_size`, `overlap_ratio`, `edge_cleanup`, `slice_size`, `full_frame_size`, `zoom_size`, `multi_label`, `flip_tta`, `channels_last`, and `compile`.
+- [Threads and streams](https://easi.rajchaudhary.in/THREADS/): CPU thread tuning and multi-stream behaviour.
+- [Migrate from SAHI or supervision](https://easi.rajchaudhary.in/MIGRATION/): Moving existing SAHI / supervision pipelines to EASI.
+
+## API Reference
+
+- [API overview](https://easi.rajchaudhary.in/api/): Top-level exports from `easi`.
+- [easi.predict](https://easi.rajchaudhary.in/api/predict/): One-call inference API.
+- [EASI engine](https://easi.rajchaudhary.in/api/engine/): Core tiling, batching, and fusion engine.
+- [Adapters](https://easi.rajchaudhary.in/api/adapters/): `UltralyticsAdapter`, `TorchvisionAdapter`, `HuggingFaceAdapter`, `TorchDetector`.
+- [Detections](https://easi.rajchaudhary.in/api/detections/): Result container and `.to_supervision()` / `.to_coco()`.
+- [Post-processing](https://easi.rajchaudhary.in/api/postprocess/): `fuse`, `seam_fuse`, `wbf`, `batched_nms`.
+- [Utilities](https://easi.rajchaudhary.in/api/utilities/): Image loading, frame buffers, tile grids, timing, and SAHI compatibility (`easi.compat`).
+
+## Benchmarks
+
+- [Benchmark results](https://easi.rajchaudhary.in/benchmarks/results/): 1080p, 4K, and 8K FPS/latency and VisDrone/DOTA accuracy tables.
+- [Benchmark methodology](https://easi.rajchaudhary.in/benchmarks/METHODS/): Measurement setup and feature comparison.
+- [Ultralytics val cross-check](https://easi.rajchaudhary.in/benchmarks/ULTRALYTICS_VAL_CROSSCHECK/): Cross-check against Ultralytics validation.
+- [Apple M3 Pro](https://easi.rajchaudhary.in/benchmarks/2026-11-27-apple-m3-pro/): Apple Silicon MPS results.
+- [AMD RX 9070 XT](https://easi.rajchaudhary.in/benchmarks/2026-11-16-amd-rx9070xt/): AMD ROCm results.
+- [Low-end GPUs](https://easi.rajchaudhary.in/benchmarks/2026-12-03-low-end-t4-4060ti/): Kaggle T4 and RTX 4060 Ti 8 GB speed, memory and batch size.
+- [Fusion ablation](https://easi.rajchaudhary.in/benchmarks/2026-10-20-fusion-ablation/): Seam-fusion ablation results.

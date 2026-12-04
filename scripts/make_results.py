@@ -1053,6 +1053,267 @@ def bootstrap_section(kind: str, data: dict[str, Any]) -> list[str]:
     return [*out, ""]
 
 
+# Rows of the matched-recall tables, in this order (method names as accuracy.py writes them).
+POINT_ROWS = (
+    "easi:seam_wbf",
+    "easi:seam_wbf+zoom1280",
+    "easi:seam_wbf+zoom1280+ml",
+    "easi:seam_wbf+zoom1280+full1280",
+    "easi:seam_wbf+zoom1280+full1280+ml",
+    "easi:seam_wbf+full1280",
+    "easi:seam_wbf+full1280+ml",
+    "easi:seam_wbf+ml",
+    "easi:seam_wbf+flip",
+    "easi:seam_wbf+full",
+    "easi:seam_wbf+full+flip",
+    "easi:nms",
+    "ultralytics-tile",
+    "ultralytics-tile:iou0.5",
+    "supervision",
+    "sahi:nms-iou",
+    "sahi",
+    "sahi+full",
+    "full-image",
+)
+
+
+def _safe(method: str) -> str:  # benchmarks/accuracy.py _safe_name
+    return "".join(c if c.isalnum() or c in "-_.+" else "_" for c in method)
+
+
+def operating_points_section(folder: Path) -> list[str]:
+    """Precision at the default's recall, from ``benchmarks/operating_points.py`` output.
+
+    ``folder`` is an unpacked Kaggle prpoints package (``bench_runs/kaggle_prpoints``) with the
+    scorer's ``points-<split>.json`` next to it; AP comes from the package's accuracy JSONs.
+    """
+    out = [
+        "## Precision at matched recall (yolo11s-visdrone-tiles, 640 px tiles, FP16)",
+        "",
+        "Precision and recall at one fixed confidence (0.3, the tables above) favour settings that "
+        "output fewer low-score boxes. The opt-in modes add boxes at low scores, so at 0.3 they "
+        'show higher recall and lower precision than the default, which reads as "less precise". '
+        "Compared at the same recall, they are more precise. Below, each setting is cut at the "
+        "threshold where it finds as many correct boxes as the default does at 0.3, and the "
+        "chart counts the wrong boxes it makes on the way.",
+        "",
+        "![Wrong boxes per 100 correct ones at the default's recall, VisDrone test-dev and val, "
+        "yolo11s-visdrone-tiles FP16: zoom 1280 makes 13% fewer on test-dev and 17% fewer on "
+        "val](../assets/wrong-boxes.svg)",
+        "",
+        "The full precision-recall curves on test-dev: each curve sweeps the confidence "
+        "threshold, the dots are confidence 0.3 and the dashed line is the default's recall.",
+        "",
+        "![Precision-recall curves, VisDrone test-dev, yolo11s-visdrone-tiles FP16: the zoom "
+        "curves lie above the default and the other libraries](../assets/pr-curves.svg)",
+        "",
+        "- *P at default's R*: the highest precision a setting reaches at any threshold that keeps "
+        "at least the recall of `easi:seam_wbf` at 0.3; *R at default's P*: the highest recall "
+        "that keeps at least its precision. The threshold that gives it is in brackets.",
+        "- *Best F1*: over all thresholds. *Max R*: recall with every box kept (conf 0.05).",
+        "- Matching as in the accuracy tables (COCOeval, IoU 0.5, ignore regions count neither "
+        "way). Script: `benchmarks/operating_points.py` on detections saved by "
+        "`benchmarks/accuracy.py --save-detections`, Kaggle T4, release commit plus that option "
+        "only (results report `1bb7840-dirty`).",
+        "- –: the setting never reaches the default's recall.",
+        "",
+    ]
+    for split in ("test-dev", "val"):
+        path = folder / f"points-{split}.json"
+        if not path.exists():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        ref, rows = data["reference"], data["rows"]
+        ap = {}
+        for f in sorted((folder / "prpoints" / "runs").glob(f"{split}-*/accuracy-*.json")):
+            run = json.loads(f.read_text(encoding="utf-8"))
+            images = run["images"]
+            ap.update({r["method"]: r["AP"] for r in run["results"]})
+
+        def cell(value: float, conf: float) -> str:
+            return "–" if math.isnan(value) else f"{value:.3f} ({conf:.2f})"
+
+        out += [
+            f"### VisDrone2019 {split}, {images} images",
+            "",
+            f"Reference: `{ref['method']}` at conf {ref['conf']}: recall {ref['recall']:.3f}, "
+            f"precision {ref['precision']:.3f}.",
+            "",
+            "| method | AP | P@0.3 | R@0.3 | P at default's R | R at default's P | best F1 (conf) "
+            "| max R |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+        for method in POINT_ROWS:
+            r = rows.get(_safe(method))
+            if r is None:
+                continue
+            out.append(
+                f"| {method} | {ap[method]:.4f} | {r['P@0.3']:.3f} | {r['R@0.3']:.3f} | "
+                f"{cell(r['P_at_ref_R'], r['P_at_ref_R_conf'])} | "
+                f"{cell(r['R_at_ref_P'], r['R_at_ref_P_conf'])} | "
+                f"{r['best_F1']:.3f} ({r['best_F1_conf']:.2f}) | {r['max_recall']:.3f} |"
+            )
+        out.append("")
+    return out
+
+
+OVERLAP_TUNED = ("visdrone10", "yolo11s-visdrone-tiles.pt")
+OVERLAP_COLUMNS = (
+    ("nms", "tiled NMS"),
+    ("ultralytics-merge@0.5", "Ultralytics merge_tiles@0.5"),
+    ("gate-nojoin", "EASI without the seam join"),
+    ("v0.1.1-default", "**EASI**"),
+)
+
+
+def _signed(observed: float, ci: list[float]) -> str:
+    return f"{observed:+.2f} [{ci[0]:+.2f}, {ci[1]:+.2f}]"
+
+
+def overlap_section(folder: Path) -> list[str]:
+    """Tile overlap against accuracy, from the ``benchmarks/overlap_study.py`` JSON files.
+
+    ``folder`` holds one JSON per cached detections file (``docs/benchmarks/overlap-study``).
+    Every number is read from those files; nothing here is typed by hand.
+    """
+    runs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.json"))]
+    if not runs:
+        return []
+    resamples = sorted({r["resamples"] for r in runs})
+    out = [
+        "## Tile overlap and the seam join",
+        "",
+        "The default tile overlap is 20%, and 10% needs 12.5% fewer tiles at 4K. This study asks "
+        "whether EASI's seam join, the step that fuses an object cut by a tile edge into one box, "
+        "keeps accuracy when the overlap is cut, and whether it adds wrong boxes. The same saved "
+        "detections are merged four ways at overlaps of 20%, 10%, 5% and 0%, so only the merge "
+        "differs: tiled NMS, Ultralytics `merge_tiles` (IoU 0.5), EASI with the seam join switched "
+        "off (the covered-box gate stays) and EASI.",
+        "",
+        "![AP against tile overlap, fine-tuned yolo11s on VisDrone val and test-dev: EASI loses "
+        "the least as the overlap shrinks](../assets/overlap-ap.svg)",
+        "",
+    ]
+    tuned = {}
+    for r in runs:
+        if (r["dataset"], r["model"]) == OVERLAP_TUNED:
+            tuned[(r["split"], r["overlap"])] = r
+    for split in ("val", "test-dev"):
+        have = sorted((o for (sp, o) in tuned if sp == split), reverse=True)
+        if not have:
+            continue
+        images = tuned[(split, have[0])]["images"]
+        out += [
+            f"### Fine-tuned yolo11s, VisDrone {split}, {images} images (AP x100)",
+            "",
+            "| overlap | "
+            + " | ".join(label for _, label in OVERLAP_COLUMNS)
+            + " | EASI minus no join [95% CI] |",
+            "|---|" + "---:|" * (len(OVERLAP_COLUMNS) + 1),
+        ]
+        for o in have:
+            r = tuned[(split, o)]
+            cells = [f"{r['metrics'][v]['AP'] * 100:.2f}" for v, _ in OVERLAP_COLUMNS]
+            gain = r["bootstrap"]["v0.1.1-default - gate-nojoin | AP"]
+            out.append(
+                f"| {o * 100:g}% | "
+                + " | ".join(cells[:-1])
+                + f" | **{cells[-1]}** | "
+                + _signed(gain["observed"], gain["ci95"])
+                + " |"
+            )
+        out.append("")
+    out += [
+        "### EASI minus the same merge without the seam join, every model",
+        "",
+        "AP x100 with the 95% interval of a paired bootstrap over images (the same resample for "
+        "both merges). A positive interval that excludes 0 means the join helps. Blank cells were "
+        "not run.",
+        "",
+        "| model, data | 20% | 10% | 5% | 0% |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    by_cache: dict[tuple, dict[float, dict]] = {}
+    for r in runs:
+        by_cache.setdefault((r["dataset"], r["model"], r["split"], r["images"]), {})[
+            r["overlap"]
+        ] = r
+    gain_key = "v0.1.1-default - gate-nojoin | AP"
+    for (dataset, model, split, images), by_o in sorted(by_cache.items()):
+        if not any(gain_key in r["bootstrap"] for r in by_o.values()):
+            continue
+        cells = []
+        for o in (0.2, 0.1, 0.05, 0.0):
+            g = by_o.get(o, {}).get("bootstrap", {}).get(gain_key)
+            cells.append("" if g is None else _signed(g["observed"], g["ci95"]))
+        out.append(f"| {model} ({dataset} {split}, {images} images) | " + " | ".join(cells) + " |")
+    out += [
+        "",
+        "### EASI against tiled NMS and Ultralytics merge_tiles, every model and overlap",
+        "",
+        "AP x100, EASI minus the other merge, with the 95% paired-bootstrap interval. DOTA "
+        "(4 of 15 classes) has no join-off run, so it appears here only.",
+        "",
+        "| model, data | overlap | vs tiled NMS | vs Ultralytics merge_tiles@0.5 |",
+        "|---|---:|---:|---:|",
+    ]
+    for (dataset, model, split, images), by_o in sorted(by_cache.items()):
+        for o in (0.2, 0.1, 0.05, 0.0):
+            r = by_o.get(o)
+            if r is None:
+                continue
+            b = r["bootstrap"]
+            nms = b.get("v0.1.1-default - nms | AP")
+            ult = b.get("v0.1.1-default - ultralytics-merge@0.5 | AP")
+            out.append(
+                f"| {model} ({dataset} {split}, {images} images) | {o * 100:g}% | "
+                + ("" if nms is None else _signed(nms["observed"], nms["ci95"]))
+                + " | "
+                + ("" if ult is None else _signed(ult["observed"], ult["ci95"]))
+                + " |"
+            )
+    only_a = hit_a = only_b = hit_b = rows = 0
+    for r in runs:
+        a = r["audit"].get("gate-nojoin")
+        if a:
+            only_a, hit_a, only_b, hit_b, rows = (
+                only_a + a["only_a"], hit_a + a["only_a_hit"],
+                only_b + a["only_b"], hit_b + a["only_b_hit"], rows + 1,
+            )  # fmt: skip
+    if rows:
+        out += [
+            "",
+            "### Does the join add wrong boxes?",
+            "",
+            f"Boxes at confidence 0.3 that only one of the two merges outputs (IoU above 0.9 with "
+            f"no box of the same class in the other), over {rows} model and overlap pairs: EASI "
+            f"outputs {only_a:,} that the no-join merge lacks, {100 * hit_a / only_a:.1f}% of them "
+            f"matching a ground-truth object (IoU 0.5, same class); the no-join merge outputs "
+            f"{only_b:,} that EASI lacks, {100 * hit_b / only_b:.1f}% matching. The join replaces "
+            "pieces and duplicates, which are mostly wrong, with whole boxes, which are mostly "
+            "right.",
+        ]
+    out += [
+        "",
+        "- Detections: one cached detector pass per model, tile size 640 px, overlaps 0.2 / 0.1 / "
+        "0.05 / 0 (test-dev: 0.2 / 0.1 / 0 only). The 0% and 5% rows exist for the models listed "
+        "in the tables; empty cells were not run.",
+        "- AP is COCOeval AP over IoU 0.5 to 0.95. *Seam AP* (in the JSON files) scores only "
+        "objects that touch a tile edge.",
+        "- Paired bootstrap over images: "
+        + ", ".join(
+            f"{sum(r['resamples'] == n for r in runs)} caches with {n} resamples" for n in resamples
+        )
+        + " (the slow detectors and DOTA ran with fewer; their intervals are rougher).",
+        "- Models other than the fine-tuned yolo11s are COCO-trained and applied to VisDrone, so "
+        "their absolute AP is low; the paired differences are the result.",
+        "- Scripts: `benchmarks/overlap_study.py` (analysis), `benchmarks/overlap_merges.py` (the "
+        "merge variants); `benchmarks/fusion_ablation.py` builds the detection caches.",
+        "",
+    ]
+    return out
+
+
 def nms_memory_section(data: dict[str, Any]) -> list[str]:
     out = [
         "## Merge-step memory vs raw boxes per frame",
@@ -1180,6 +1441,12 @@ def main() -> int:
     parser.add_argument("--base", type=Path, action="append", default=[], metavar="DIR",
                         help="earlier run (folder, repeatable) whose other-library accuracy rows "
                         "stay; the new run redid only EASI's")  # fmt: skip
+    parser.add_argument("--operating-points", type=Path, default=None, metavar="DIR",
+                        help="unpacked Kaggle prpoints package with points-<split>.json "
+                        "(operating_points.py): adds the matched-recall section")  # fmt: skip
+    parser.add_argument("--overlap-study", type=Path, default=None, metavar="DIR",
+                        help="folder of overlap_study.py JSON files (docs/benchmarks/"
+                        "overlap-study): adds the tile-overlap section")  # fmt: skip
     args = parser.parse_args()
 
     found = load(args.dirs)
@@ -1236,6 +1503,10 @@ def main() -> int:
     page += speed_section(found.get("speed", []))
     page += best_settings_section(found.get("accuracy", []))
     page += accuracy_section(found.get("accuracy", []))
+    if args.operating_points:
+        page += operating_points_section(args.operating_points)
+    if args.overlap_study:
+        page += overlap_section(args.overlap_study)
     boots = [k for k in ("bootstrap", "bootstrap-seam", "bootstrap-dota") if k in found]
     if boots:
         page += ["## Paired bootstrap (200 resamples of images)", ""]

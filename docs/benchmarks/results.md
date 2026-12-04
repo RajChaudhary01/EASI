@@ -90,7 +90,12 @@ scores there are its forced GreedyNMM merge.
   this **VisDrone10**. AP on VisDrone10 and on the COCO-nameable classes ("VisDrone val") is
   not comparable.
 - Precision, recall and F1 are reported at IoU 0.5 and confidence 0.3, a typical deployment
-  threshold.
+  threshold. One fixed threshold favours settings that output fewer low-score boxes: the
+  opt-in modes show lower precision at 0.3 but higher precision at the same recall (see
+  [Precision at matched recall](results.md#precision-at-matched-recall-yolo11s-visdrone-tiles-640-px-tiles-fp16)).
+  A true positive is a detection matched to a not-yet-matched ground-truth box of the same
+  class at IoU >= 0.5 (greedy by score); a false positive is any other detection; boxes in
+  ignore regions count neither way.
 - Two DOTA rows are missing on purpose: supervision with RT-DETR-L and with FCOS. Both runs
   were killed by the operating system part-way (exit code -9), as in the earlier run where the
   cause was the machine's RAM limit: DOTA images are up to about 4,000 px and these two models
@@ -2045,6 +2050,167 @@ Small objects by size band (SODA; box side eS < 12 px, rS 12-20 px, gS 20-32 px)
 | yolo11s-visdrone-tiles.pt | easi:seam_wbf+full | 0.2359 | 0.0950 | 0.2223 | 0.3239 | 0.3449 | 0.1522 | 0.3193 | 0.4525 |
 | yolo11s-visdrone-tiles.pt | easi:seam_wbf+flip | 0.2533 | 0.1094 | 0.2390 | 0.3441 | 0.3645 | 0.1684 | 0.3437 | 0.4734 |
 | yolo11s-visdrone-tiles.pt | easi:seam_wbf+full+flip | 0.2488 | 0.1075 | 0.2357 | 0.3385 | 0.3676 | 0.1680 | 0.3460 | 0.4756 |
+
+## Precision at matched recall (yolo11s-visdrone-tiles, 640 px tiles, FP16)
+
+Precision and recall at one fixed confidence (0.3, the tables above) favour settings that output fewer low-score boxes. The opt-in modes add boxes at low scores, so at 0.3 they show higher recall and lower precision than the default, which reads as "less precise". Compared at the same recall, they are more precise. Below, each setting is cut at the threshold where it finds as many correct boxes as the default does at 0.3, and the chart counts the wrong boxes it makes on the way.
+
+![Wrong boxes per 100 correct ones at the default's recall, VisDrone test-dev and val, yolo11s-visdrone-tiles FP16: zoom 1280 makes 13% fewer on test-dev and 17% fewer on val](../assets/wrong-boxes.svg)
+
+The full precision-recall curves on test-dev: each curve sweeps the confidence threshold, the dots are confidence 0.3 and the dashed line is the default's recall.
+
+![Precision-recall curves, VisDrone test-dev, yolo11s-visdrone-tiles FP16: the zoom curves lie above the default and the other libraries](../assets/pr-curves.svg)
+
+- *P at default's R*: the highest precision a setting reaches at any threshold that keeps at least the recall of `easi:seam_wbf` at 0.3; *R at default's P*: the highest recall that keeps at least its precision. The threshold that gives it is in brackets.
+- *Best F1*: over all thresholds. *Max R*: recall with every box kept (conf 0.05).
+- Matching as in the accuracy tables (COCOeval, IoU 0.5, ignore regions count neither way). Script: `benchmarks/operating_points.py` on detections saved by `benchmarks/accuracy.py --save-detections`, Kaggle T4, release commit plus that option only (results report `1bb7840-dirty`).
+- –: the setting never reaches the default's recall.
+
+### VisDrone2019 test-dev, 1610 images
+
+Reference: `easi:seam_wbf` at conf 0.3: recall 0.581, precision 0.720.
+
+| method | AP | P@0.3 | R@0.3 | P at default's R | R at default's P | best F1 (conf) | max R |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| easi:seam_wbf | 0.2621 | 0.720 | 0.581 | 0.720 (0.30) | 0.581 (0.30) | 0.643 (0.30) | 0.687 |
+| easi:seam_wbf+zoom1280 | 0.2756 | 0.700 | 0.616 | 0.748 (0.38) | 0.603 (0.33) | 0.657 (0.33) | 0.722 |
+| easi:seam_wbf+zoom1280+ml | 0.2855 | 0.697 | 0.618 | 0.749 (0.38) | 0.604 (0.33) | 0.657 (0.34) | 0.748 |
+| easi:seam_wbf+zoom1280+full1280 | 0.2824 | 0.677 | 0.630 | 0.745 (0.41) | 0.602 (0.36) | 0.656 (0.35) | 0.735 |
+| easi:seam_wbf+zoom1280+full1280+ml | 0.2910 | 0.674 | 0.632 | 0.746 (0.41) | 0.602 (0.36) | 0.656 (0.35) | 0.759 |
+| easi:seam_wbf+full1280 | 0.2730 | 0.694 | 0.604 | 0.728 (0.35) | 0.587 (0.34) | 0.647 (0.32) | 0.709 |
+| easi:seam_wbf+full1280+ml | 0.2825 | 0.691 | 0.606 | 0.728 (0.35) | 0.586 (0.34) | 0.647 (0.34) | 0.736 |
+| easi:seam_wbf+ml | 0.2734 | 0.718 | 0.583 | 0.721 (0.31) | 0.581 (0.30) | 0.644 (0.30) | 0.717 |
+| easi:seam_wbf+flip | 0.2718 | 0.686 | 0.607 | 0.725 (0.36) | 0.585 (0.35) | 0.646 (0.34) | 0.707 |
+| easi:seam_wbf+full | 0.2636 | 0.665 | 0.592 | 0.686 (0.33) | 0.559 (0.37) | 0.630 (0.35) | 0.701 |
+| easi:seam_wbf+full+flip | 0.2713 | 0.643 | 0.614 | 0.700 (0.37) | 0.566 (0.40) | 0.635 (0.37) | 0.717 |
+| easi:nms | 0.2510 | 0.680 | 0.580 | 0.678 (0.30) | 0.547 (0.38) | 0.626 (0.31) | 0.681 |
+| ultralytics-tile | 0.2619 | 0.709 | 0.582 | 0.710 (0.30) | 0.575 (0.32) | 0.640 (0.33) | 0.692 |
+| ultralytics-tile:iou0.5 | 0.2611 | 0.729 | 0.579 | 0.726 (0.29) | 0.585 (0.29) | 0.646 (0.29) | 0.680 |
+| supervision | 0.2509 | 0.680 | 0.580 | 0.679 (0.30) | 0.546 (0.38) | 0.626 (0.30) | 0.680 |
+| sahi:nms-iou | 0.2509 | 0.680 | 0.580 | 0.679 (0.30) | 0.546 (0.38) | 0.626 (0.30) | 0.680 |
+| sahi | 0.2198 | 0.665 | 0.528 | 0.533 (0.12) | 0.496 (0.40) | 0.590 (0.35) | 0.604 |
+| sahi+full | 0.1909 | 0.570 | 0.485 | – | 0.404 (0.54) | 0.530 (0.40) | 0.555 |
+| full-image | 0.1724 | 0.716 | 0.408 | – | 0.406 (0.30) | 0.523 (0.25) | 0.517 |
+
+### VisDrone2019 val, 548 images
+
+Reference: `easi:seam_wbf` at conf 0.3: recall 0.647, precision 0.790.
+
+| method | AP | P@0.3 | R@0.3 | P at default's R | R at default's P | best F1 (conf) | max R |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| easi:seam_wbf | 0.3341 | 0.790 | 0.647 | 0.790 (0.30) | 0.647 (0.30) | 0.714 (0.26) | 0.791 |
+| easi:seam_wbf+zoom1280 | 0.3624 | 0.755 | 0.707 | 0.819 (0.40) | 0.677 (0.35) | 0.731 (0.31) | 0.842 |
+| easi:seam_wbf+zoom1280+ml | 0.3732 | 0.754 | 0.708 | 0.820 (0.40) | 0.677 (0.35) | 0.731 (0.31) | 0.868 |
+| easi:seam_wbf+zoom1280+full1280 | 0.3689 | 0.735 | 0.722 | 0.819 (0.42) | 0.677 (0.37) | 0.731 (0.33) | 0.853 |
+| easi:seam_wbf+zoom1280+full1280+ml | 0.3782 | 0.735 | 0.723 | 0.820 (0.42) | 0.677 (0.37) | 0.731 (0.33) | 0.878 |
+| easi:seam_wbf+full1280 | 0.3502 | 0.763 | 0.680 | 0.802 (0.36) | 0.657 (0.34) | 0.720 (0.29) | 0.818 |
+| easi:seam_wbf+full1280+ml | 0.3611 | 0.763 | 0.681 | 0.803 (0.36) | 0.657 (0.34) | 0.720 (0.29) | 0.847 |
+| easi:seam_wbf+ml | 0.3479 | 0.789 | 0.648 | 0.790 (0.30) | 0.647 (0.30) | 0.714 (0.26) | 0.823 |
+| easi:seam_wbf+flip | 0.3448 | 0.759 | 0.679 | 0.795 (0.35) | 0.652 (0.34) | 0.717 (0.30) | 0.814 |
+| easi:seam_wbf+full | 0.3340 | 0.734 | 0.659 | 0.748 (0.32) | 0.616 (0.37) | 0.695 (0.31) | 0.805 |
+| easi:seam_wbf+full+flip | 0.3439 | 0.714 | 0.687 | 0.767 (0.36) | 0.629 (0.39) | 0.703 (0.34) | 0.824 |
+| easi:nms | 0.3153 | 0.747 | 0.646 | 0.746 (0.30) | 0.601 (0.38) | 0.695 (0.26) | 0.782 |
+| ultralytics-tile | 0.3324 | 0.775 | 0.649 | 0.776 (0.30) | 0.636 (0.32) | 0.707 (0.29) | 0.796 |
+| ultralytics-tile:iou0.5 | 0.3313 | 0.799 | 0.645 | 0.797 (0.30) | 0.653 (0.29) | 0.717 (0.24) | 0.782 |
+| supervision | 0.3159 | 0.748 | 0.646 | 0.747 (0.30) | 0.602 (0.38) | 0.695 (0.26) | 0.783 |
+| sahi:nms-iou | 0.3161 | 0.748 | 0.646 | 0.747 (0.30) | 0.602 (0.38) | 0.695 (0.26) | 0.783 |
+| sahi | 0.2804 | 0.735 | 0.591 | 0.642 (0.17) | 0.547 (0.40) | 0.656 (0.27) | 0.698 |
+| sahi+full | 0.2396 | 0.633 | 0.540 | – | 0.430 (0.54) | 0.585 (0.36) | 0.637 |
+| full-image | 0.2212 | 0.770 | 0.468 | – | 0.456 (0.32) | 0.587 (0.26) | 0.614 |
+
+## Tile overlap and the seam join
+
+The default tile overlap is 20%, and 10% needs 12.5% fewer tiles at 4K. This study asks whether EASI's seam join, the step that fuses an object cut by a tile edge into one box, keeps accuracy when the overlap is cut, and whether it adds wrong boxes. The same saved detections are merged four ways at overlaps of 20%, 10%, 5% and 0%, so only the merge differs: tiled NMS, Ultralytics `merge_tiles` (IoU 0.5), EASI with the seam join switched off (the covered-box gate stays) and EASI.
+
+![AP against tile overlap, fine-tuned yolo11s on VisDrone val and test-dev: EASI loses the least as the overlap shrinks](../assets/overlap-ap.svg)
+
+### Fine-tuned yolo11s, VisDrone val, 548 images (AP x100)
+
+| overlap | tiled NMS | Ultralytics merge_tiles@0.5 | EASI without the seam join | **EASI** | EASI minus no join [95% CI] |
+|---|---:|---:|---:|---:|---:|
+| 20% | 31.57 | 33.05 | 33.37 | **33.48** | +0.11 [+0.01, +0.39] |
+| 10% | 31.53 | 32.83 | 33.03 | **33.35** | +0.32 [+0.13, +0.57] |
+| 5% | 31.39 | 32.49 | 32.73 | **33.31** | +0.58 [+0.33, +0.95] |
+| 0% | 30.68 | 31.41 | 31.62 | **32.74** | +1.12 [+0.74, +1.60] |
+
+### Fine-tuned yolo11s, VisDrone test-dev, 1610 images (AP x100)
+
+| overlap | tiled NMS | Ultralytics merge_tiles@0.5 | EASI without the seam join | **EASI** | EASI minus no join [95% CI] |
+|---|---:|---:|---:|---:|---:|
+| 20% | 25.11 | 26.10 | 26.16 | **26.23** | +0.06 [+0.03, +0.11] |
+| 10% | 24.97 | 25.87 | 25.92 | **26.08** | +0.16 [+0.12, +0.21] |
+| 0% | 24.32 | 24.88 | 24.98 | **25.46** | +0.48 [+0.38, +0.55] |
+
+### EASI minus the same merge without the seam join, every model
+
+AP x100 with the 95% interval of a paired bootstrap over images (the same resample for both merges). A positive interval that excludes 0 means the join helps. Blank cells were not run.
+
+| model, data | 20% | 10% | 5% | 0% |
+|---|---:|---:|---:|---:|
+| detr-resnet-50@no_timm (visdrone val, 548 images) | +0.13 [+0.01, +0.39] | +0.26 [+0.05, +0.68] | +0.33 [+0.10, +0.80] |  |
+| rtdetr-l.pt (visdrone val, 548 images) | +0.21 [+0.02, +0.66] | +0.35 [+0.06, +0.91] | +0.42 [+0.14, +1.08] | +0.58 [+0.22, +1.24] |
+| rtdetr_r50vd (visdrone val, 548 images) | +0.21 [+0.02, +0.65] | +0.26 [+0.09, +0.58] | +0.34 [+0.15, +0.70] |  |
+| torchvision:fasterrcnn_resnet50_fpn_v2 (visdrone val, 548 images) | +0.23 [+0.02, +0.69] | +0.39 [+0.09, +0.86] | +0.46 [+0.17, +1.01] |  |
+| torchvision:fcos_resnet50_fpn (visdrone val, 548 images) | +0.12 [+0.00, +0.39] | +0.14 [+0.04, +0.20] | +0.22 [+0.15, +0.31] |  |
+| torchvision:retinanet_resnet50_fpn_v2 (visdrone val, 548 images) | +0.15 [+0.01, +0.53] | +0.25 [+0.05, +0.72] | +0.32 [+0.12, +0.84] |  |
+| yolo11n.pt (visdrone val, 548 images) | +0.11 [+0.01, +0.40] | +0.23 [+0.06, +0.68] | +0.31 [+0.14, +0.74] |  |
+| yolo11s.pt (visdrone val, 548 images) | +0.22 [+0.02, +0.66] | +0.39 [+0.11, +0.92] | +0.57 [+0.22, +1.22] | +0.75 [+0.36, +1.37] |
+| yolo11s-visdrone-tiles.pt (visdrone10 test-dev, 1610 images) | +0.06 [+0.03, +0.11] | +0.16 [+0.12, +0.21] |  | +0.48 [+0.38, +0.55] |
+| yolo11s-visdrone-tiles.pt (visdrone10 val, 548 images) | +0.11 [+0.01, +0.39] | +0.32 [+0.13, +0.57] | +0.58 [+0.33, +0.95] | +1.12 [+0.74, +1.60] |
+
+### EASI against tiled NMS and Ultralytics merge_tiles, every model and overlap
+
+AP x100, EASI minus the other merge, with the 95% paired-bootstrap interval. DOTA (4 of 15 classes) has no join-off run, so it appears here only.
+
+| model, data | overlap | vs tiled NMS | vs Ultralytics merge_tiles@0.5 |
+|---|---:|---:|---:|
+| rtdetr-l.pt (dota val, 458 images) | 20% | +0.93 [+0.16, +1.66] | +0.83 [+0.13, +1.54] |
+| rtdetr-l.pt (dota val, 458 images) | 10% | +0.46 [+0.21, +0.77] | +0.47 [+0.18, +0.77] |
+| yolo11s.pt (dota val, 458 images) | 20% | +0.89 [+0.25, +1.35] | +0.52 [+0.06, +0.99] |
+| yolo11s.pt (dota val, 458 images) | 10% | +0.38 [+0.11, +0.55] | +0.27 [+0.06, +0.41] |
+| detr-resnet-50@no_timm (visdrone val, 548 images) | 20% | +1.00 [+0.70, +1.39] | +0.30 [+0.09, +0.58] |
+| detr-resnet-50@no_timm (visdrone val, 548 images) | 10% | +1.08 [+0.77, +1.52] | +0.52 [+0.25, +0.98] |
+| detr-resnet-50@no_timm (visdrone val, 548 images) | 5% | +1.12 [+0.81, +1.56] | +0.66 [+0.37, +1.14] |
+| rtdetr-l.pt (visdrone val, 548 images) | 20% | +1.24 [+0.92, +1.76] | +0.55 [+0.32, +1.00] |
+| rtdetr-l.pt (visdrone val, 548 images) | 10% | +1.16 [+0.86, +1.69] | +0.68 [+0.37, +1.27] |
+| rtdetr-l.pt (visdrone val, 548 images) | 5% | +1.19 [+0.85, +1.82] | +0.77 [+0.45, +1.45] |
+| rtdetr-l.pt (visdrone val, 548 images) | 0% | +1.19 [+0.86, +1.80] | +0.91 [+0.56, +1.60] |
+| rtdetr_r50vd (visdrone val, 548 images) | 20% | +1.45 [+1.11, +2.00] | +0.48 [+0.24, +0.91] |
+| rtdetr_r50vd (visdrone val, 548 images) | 10% | +1.32 [+1.08, +1.62] | +0.55 [+0.36, +0.91] |
+| rtdetr_r50vd (visdrone val, 548 images) | 5% | +1.30 [+0.96, +1.66] | +0.59 [+0.36, +0.93] |
+| torchvision:fasterrcnn_resnet50_fpn_v2 (visdrone val, 548 images) | 20% | +1.46 [+1.10, +2.06] | +0.49 [+0.23, +0.94] |
+| torchvision:fasterrcnn_resnet50_fpn_v2 (visdrone val, 548 images) | 10% | +1.48 [+1.12, +1.95] | +0.63 [+0.33, +1.08] |
+| torchvision:fasterrcnn_resnet50_fpn_v2 (visdrone val, 548 images) | 5% | +1.45 [+1.15, +2.01] | +0.75 [+0.45, +1.31] |
+| torchvision:fcos_resnet50_fpn (visdrone val, 548 images) | 20% | +1.24 [+0.92, +1.70] | +0.36 [+0.17, +0.68] |
+| torchvision:fcos_resnet50_fpn (visdrone val, 548 images) | 10% | +1.13 [+0.97, +1.35] | +0.46 [+0.35, +0.67] |
+| torchvision:fcos_resnet50_fpn (visdrone val, 548 images) | 5% | +1.03 [+0.88, +1.23] | +0.50 [+0.43, +0.64] |
+| torchvision:retinanet_resnet50_fpn_v2 (visdrone val, 548 images) | 20% | +1.30 [+1.03, +1.72] | +0.50 [+0.27, +0.84] |
+| torchvision:retinanet_resnet50_fpn_v2 (visdrone val, 548 images) | 10% | +1.36 [+1.03, +1.87] | +0.65 [+0.36, +1.08] |
+| torchvision:retinanet_resnet50_fpn_v2 (visdrone val, 548 images) | 5% | +1.20 [+0.88, +1.59] | +0.69 [+0.37, +1.15] |
+| yolo11n.pt (visdrone val, 548 images) | 20% | +1.47 [+1.20, +1.81] | +0.28 [+0.13, +0.60] |
+| yolo11n.pt (visdrone val, 548 images) | 10% | +1.37 [+1.12, +1.86] | +0.33 [+0.11, +0.84] |
+| yolo11n.pt (visdrone val, 548 images) | 5% | +1.31 [+1.06, +1.77] | +0.43 [+0.19, +0.93] |
+| yolo11s.pt (visdrone val, 548 images) | 20% | +1.81 [+1.32, +2.30] | +0.32 [+0.03, +0.67] |
+| yolo11s.pt (visdrone val, 548 images) | 10% | +1.76 [+1.34, +2.24] | +0.52 [+0.19, +0.98] |
+| yolo11s.pt (visdrone val, 548 images) | 5% | +1.98 [+1.45, +2.57] | +0.76 [+0.36, +1.37] |
+| yolo11s.pt (visdrone val, 548 images) | 0% | +1.71 [+1.27, +2.34] | +0.94 [+0.51, +1.51] |
+| yolo11s-visdrone-tiles.pt (visdrone10 test-dev, 1610 images) | 20% | +1.11 [+1.02, +1.24] | +0.12 [+0.05, +0.20] |
+| yolo11s-visdrone-tiles.pt (visdrone10 test-dev, 1610 images) | 10% | +1.11 [+1.01, +1.24] | +0.22 [+0.15, +0.28] |
+| yolo11s-visdrone-tiles.pt (visdrone10 test-dev, 1610 images) | 0% | +1.13 [+1.03, +1.25] | +0.58 [+0.49, +0.68] |
+| yolo11s-visdrone-tiles.pt (visdrone10 val, 548 images) | 20% | +1.90 [+1.63, +2.31] | +0.43 [+0.26, +0.69] |
+| yolo11s-visdrone-tiles.pt (visdrone10 val, 548 images) | 10% | +1.82 [+1.57, +2.15] | +0.52 [+0.35, +0.79] |
+| yolo11s-visdrone-tiles.pt (visdrone10 val, 548 images) | 5% | +1.92 [+1.61, +2.35] | +0.81 [+0.55, +1.17] |
+| yolo11s-visdrone-tiles.pt (visdrone10 val, 548 images) | 0% | +2.06 [+1.66, +2.58] | +1.32 [+0.94, +1.85] |
+
+### Does the join add wrong boxes?
+
+Boxes at confidence 0.3 that only one of the two merges outputs (IoU above 0.9 with no box of the same class in the other), over 33 model and overlap pairs: EASI outputs 4,212 that the no-join merge lacks, 89.7% of them matching a ground-truth object (IoU 0.5, same class); the no-join merge outputs 7,103 that EASI lacks, 63.5% matching. The join replaces pieces and duplicates, which are mostly wrong, with whole boxes, which are mostly right.
+
+- Detections: one cached detector pass per model, tile size 640 px, overlaps 0.2 / 0.1 / 0.05 / 0 (test-dev: 0.2 / 0.1 / 0 only). The 0% and 5% rows exist for the models listed in the tables; empty cells were not run.
+- AP is COCOeval AP over IoU 0.5 to 0.95. *Seam AP* (in the JSON files) scores only objects that touch a tile edge.
+- Paired bootstrap over images: 19 caches with 30 resamples, 18 caches with 100 resamples (the slow detectors and DOTA ran with fewer; their intervals are rougher).
+- Models other than the fine-tuned yolo11s are COCO-trained and applied to VisDrone, so their absolute AP is low; the paired differences are the result.
+- Scripts: `benchmarks/overlap_study.py` (analysis), `benchmarks/overlap_merges.py` (the merge variants); `benchmarks/fusion_ablation.py` builds the detection caches.
 
 ## Paired bootstrap (200 resamples of images)
 

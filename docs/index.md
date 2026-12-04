@@ -8,7 +8,7 @@ hide:
 
 <div class="hero" markdown>
 
-<span class="eyebrow">v0.1.0 · CPU · Apple MPS · CUDA · ROCm</span>
+<span class="eyebrow">v0.1.1 · CPU · Apple MPS · CUDA · ROCm</span>
 
 # Sliced inference that stays on the GPU
 
@@ -22,6 +22,7 @@ a tile edge back into one box.
 [API reference](api/index.md){ .md-button }
 [Benchmarks](benchmarks/results.md){ .md-button }
 [:simple-googlecolab: Try on Colab](https://colab.research.google.com/github/RajChaudhary01/EASI/blob/main/examples/quickstart.ipynb){ .md-button .colab }
+[Run VisDrone on Kaggle T4](https://www.kaggle.com/code/rajchaudhary01/easi-4-3x-fps-yolo11-v8-0-07-ap-vs-sahi){ .md-button }
 
 </div>
 
@@ -38,11 +39,11 @@ it: standard tiling and NMS keep two partial boxes, EASI merges them into one.*
 
 ## The problem it solves
 
-**Your 4K camera sees the car. Your detector may not.** A 4K frame holds 8.3 million pixels;
-resized for a 640 px detector, about 230 thousand are left, and a **30 px car shrinks to 5 px**.
-Sliced inference ([SAHI](https://github.com/obss/sahi), Akyon et al., ICIP 2022) wins those pixels
-back by running the detector on overlapping tiles. But dozens of tiles take time, and anything
-lying on a tile edge comes out in pieces. EASI is built for both.
+A 4K frame holds 8.3 million pixels. Resized for a 640 px detector, about 230 thousand are left, and
+a 30 px car shrinks to 5 px. Sliced inference ([SAHI](https://github.com/obss/sahi), Akyon et al.,
+ICIP 2022) wins those pixels back by running the detector on overlapping tiles. It brings two
+problems of its own: dozens of tiles take time, and anything lying on a tile edge comes out in
+pieces. EASI addresses both.
 
 ![One car cut by a tile seam: tiled NMS keeps two partial boxes, one per tile; EASI fuses them into one box. YOLO11n, 640 px tiles with 20% overlap, other detections hidden](assets/seam-before-after.jpg){ .home-figure }
 
@@ -136,6 +137,8 @@ Setup and full tables under [Benchmarks](benchmarks/results.md).
 
 Setup and full tables: [AMD](benchmarks/2026-11-16-amd-rx9070xt.md),
 [Apple](benchmarks/2026-11-27-apple-m3-pro.md), [all results](benchmarks/results.md).
+
+On smaller cards (yolo11s, FP16) EASI runs 61 fps at 1080p on an RTX 4060 Ti 8 GB and 30 fps on a free Kaggle T4, 1.3-1.5x the next fastest library: [low-end GPUs](benchmarks/2026-12-03-low-end-t4-4060ti.md).
 
 ## Two calls to a result
 

@@ -8,6 +8,7 @@ copyright: Code under Apache-2.0. Figures under their own licenses, see Credits.
 
 theme:
   name: material
+  custom_dir: overrides
   font:
     text: Inter
     code: JetBrains Mono
@@ -125,6 +126,7 @@ nav:
       - Ultralytics val cross-check: benchmarks/ULTRALYTICS_VAL_CROSSCHECK.md
       - Apple M3 Pro: benchmarks/2026-11-27-apple-m3-pro.md
       - AMD RX 9070 XT: benchmarks/2026-11-16-amd-rx9070xt.md
+      - Low-end GPUs (T4, 4060 Ti): benchmarks/2026-12-03-low-end-t4-4060ti.md
       - Fusion ablation: benchmarks/2026-10-20-fusion-ablation.md
   - More:
       - Roadmap notes: ROADMAP_NOTES.md

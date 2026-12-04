@@ -69,7 +69,12 @@ scores there are its forced GreedyNMM merge.
   this **VisDrone10**. AP on VisDrone10 and on the COCO-nameable classes ("VisDrone val") is
   not comparable.
 - Precision, recall and F1 are reported at IoU 0.5 and confidence 0.3, a typical deployment
-  threshold.
+  threshold. One fixed threshold favours settings that output fewer low-score boxes: the
+  opt-in modes show lower precision at 0.3 but higher precision at the same recall (see
+  [Precision at matched recall](results.md#precision-at-matched-recall-yolo11s-visdrone-tiles-640-px-tiles-fp16)).
+  A true positive is a detection matched to a not-yet-matched ground-truth box of the same
+  class at IoU >= 0.5 (greedy by score); a false positive is any other detection; boxes in
+  ignore regions count neither way.
 - Two DOTA rows are missing on purpose: supervision with RT-DETR-L and with FCOS. Both runs
   were killed by the operating system part-way (exit code -9), as in the earlier run where the
   cause was the machine's RAM limit: DOTA images are up to about 4,000 px and these two models

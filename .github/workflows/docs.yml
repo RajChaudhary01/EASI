@@ -6,6 +6,7 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "overrides/**"
       - "requirements-docs.txt"
       - "src/easi/**"
       - "CHANGELOG.md"
@@ -15,6 +16,7 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "overrides/**"
       - "requirements-docs.txt"
       - "src/easi/**"
   workflow_dispatch:
@@ -55,3 +57,34 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Notify IndexNow
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          key = "900a4a1fbe7242bc95b22c0bb7280f8a"
+          host = "easi.rajchaudhary.in"
+          with urllib.request.urlopen(f"https://{host}/sitemap.xml", timeout=15) as resp:
+              root = ET.fromstring(resp.read())
+          ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = [el.text.strip() for el in root.findall(".//s:loc", ns) if el.text]
+          if not urls:
+              raise SystemExit("No URLs found in sitemap.xml")
+          payload = json.dumps({
+              "host": host,
+              "key": key,
+              "keyLocation": f"https://{host}/{key}.txt",
+              "urlList": urls,
+          }).encode("utf-8")
+          req = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=payload,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("IndexNow status:", resp.status)
+          PY

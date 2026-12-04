@@ -148,6 +148,11 @@ VARIANTS["v0.1.1-default+any"] = {**VARIANTS["v0.1.1-default"], "whole_view_gate
 # Overlapping Box Suppression (Kos 2025, SegTrackDetect), the closest
 # published box-level seam merge, as a baseline. Class-agnostic as published, at its command
 # line default 0.7 and function default 0.6; "+class" (not in the original) is kinder to it.
+# Overlap study (overlap_study.py): merges without the seam join, and Ultralytics' own merge.
+VARIANTS["gate-nms"] = {"impl": "gate_only", "gate_mode": "nms", "iou": 0.5, "edge_frac": 0.0}
+VARIANTS["gate-nojoin"] = {"impl": "gate_only", "gate_mode": "nojoin", "iou": 0.6, "edge_frac": 0.0}
+VARIANTS["ultralytics-merge@0.7"] = {"impl": "ultralytics", "iou": 0.7}
+VARIANTS["ultralytics-merge@0.5"] = {"impl": "ultralytics", "iou": 0.5}
 VARIANTS["obs@0.7"] = {"impl": "obs", "th": 0.7}
 VARIANTS["obs@0.6"] = {"impl": "obs", "th": 0.6}
 VARIANTS["obs@0.7+class"] = {"impl": "obs", "th": 0.7, "class_aware": True}
@@ -191,6 +196,14 @@ def _fuse_impl(impl: str, det: CanvasDetections, windows: torch.Tensor, iou: flo
         import obs_baseline
 
         return obs_baseline.obs_fuse(det, windows, **kwargs)
+    if impl == "gate_only":  # the merge without the seam join
+        import overlap_merges
+
+        return overlap_merges.gate_only(det, windows, kwargs["gate_mode"], iou, edge_tolerance)
+    if impl == "ultralytics":  # the real merge_tiles, optional import
+        import overlap_merges
+
+        return overlap_merges.ultralytics_merge(det, windows, iou, kwargs.get("max_det", 300))
     if impl == "reference":
         for key in _LEGACY:
             kwargs.pop(key, None)

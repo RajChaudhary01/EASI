@@ -32,7 +32,7 @@ from easi.slicing import (
     yield_slice_batches,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Detections",

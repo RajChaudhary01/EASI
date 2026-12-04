@@ -12,6 +12,8 @@ The tools behind the numbers in the README and on the
 | `paired_bootstrap.py` | confidence intervals for AP differences |
 | `cache_detections.py` | save raw tile detections once per model |
 | `fusion_ablation.py` | score merge rules on those saved detections, including seam AP |
+| `overlap_study.py` | the tile-overlap study: merges with and without the seam join on saved detections, paired bootstrap, false-box check |
+| `overlap_merges.py` | the merge variants it compares (EASI without the seam join; Ultralytics' `merge_tiles`, optional import) |
 | `nms_memory.py` | merge memory against boxes per frame |
 | `fusion_equivalence.py` | check that two versions of the merge give the same boxes |
 | `soda_download.py` | fetch one split of the SODA-D dataset |

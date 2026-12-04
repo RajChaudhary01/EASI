@@ -17,6 +17,15 @@ Three assets, all written to ``docs/assets``:
 * ``accuracy-modes.svg`` - AP of the opt-in accuracy modes (the ``LADDER`` constants,
   copied from the release-run JSON files named next to them).
 
+* ``pr-curves.svg`` - precision-recall curves on VisDrone test-dev (``PR_CURVES``; points from
+  ``docs/benchmarks/pr-curves-test-dev.json``, written by ``benchmarks/pr_curves.py``).
+* ``wrong-boxes.svg`` - wrong boxes per 100 correct ones at the default's recall (``WRONG_ROWS``;
+  counts from ``docs/benchmarks/pr-curves-{test-dev,val}.json``).
+
+* ``overlap-ap.svg`` - AP against tile overlap for the fine-tuned yolo11s (``OVERLAP_LINES``;
+  numbers from ``docs/benchmarks/overlap-study/*.json``, written by
+  ``benchmarks/overlap_study.py``).
+
 * ``social-preview.jpg`` / ``-dark.jpg`` - the repository's link preview (needs Chrome to draw it).
 
 The table printed by ``--table`` is the six-row table used in the README. Every
@@ -2344,6 +2353,134 @@ def ladder_chart_svg() -> str:
     )
 
 
+# Precision-recall curves, VisDrone test-dev, fine-tuned yolo11s FP16: the points come from
+# docs/benchmarks/pr-curves-test-dev.json, written by benchmarks/pr_curves.py from the detections
+# of the Kaggle prpoints run (bench_runs/kaggle_prpoints). (method, label, colour, width, dash)
+PR_CURVES = [
+    ("supervision", "supervision / obss/sahi NMS-IoU", COLORS["supervision"], 3, ""),
+    ("ultralytics-tile", "Ultralytics tile", COLORS["Ultralytics tile"], 3, ""),
+    ("easi:seam_wbf", "EASI default", LIGHT_BLUE, 4.5, ""),
+    ("easi:seam_wbf+zoom1280", "EASI + zoom 1280", BLUE, 4.5, ""),
+    ("easi:seam_wbf+zoom1280+full1280+ml", "EASI zoom + full pass + multi-label", "#0b1f66", 3.5,
+     "10 7"),
+]  # fmt: skip
+PR_JSON = ROOT / "docs" / "benchmarks" / "pr-curves-test-dev.json"
+
+
+def pr_curve_svg() -> str | None:
+    """Precision against recall over every confidence threshold; dots mark confidence 0.3."""
+    import json
+
+    if not PR_JSON.exists():
+        return None
+    data = json.loads(PR_JSON.read_text(encoding="utf-8"))
+    curves = data["curves"]
+    x_lo, x_hi, y_lo, y_hi = 0.40, 0.78, 0.30, 0.90  # every curve ends above precision 0.30
+    left, right, top, bottom = 104, 1164, 140, 640
+
+    def px(r: float) -> float:
+        return left + (r - x_lo) / (x_hi - x_lo) * (right - left)
+
+    def py(p: float) -> float:
+        return bottom - (p - y_lo) / (y_hi - y_lo) * (bottom - top)
+
+    out = []
+    for i in range(8):  # recall grid 0.40 .. 0.75
+        r = x_lo + 0.05 * i
+        out.append(
+            f'<path d="M{px(r):.1f} {top}V{bottom}" stroke="{GRID}"/>'
+            f'<text x="{px(r):.1f}" y="{bottom + 30}" font-size="16" fill="{MUTED}" '
+            f'text-anchor="middle">{r:.2f}</text>'
+        )
+    for i in range(7):  # precision grid 0.30 .. 0.90
+        p = y_lo + 0.1 * i
+        out.append(
+            f'<path d="M{left} {py(p):.1f}H{right}" stroke="{GRID}"/>'
+            f'<text x="{left - 12}" y="{py(p) + 6:.1f}" font-size="16" fill="{MUTED}" '
+            f'text-anchor="end">{p:.2f}</text>'
+        )
+    out.append(
+        f'<text x="{(left + right) / 2}" y="{bottom + 62}" font-size="18" font-weight="600" '
+        f'fill="{INK}" text-anchor="middle">Recall (share of objects found)</text>'
+        f'<text x="{left - 70}" y="{(top + bottom) / 2}" font-size="18" font-weight="600" '
+        f'fill="{INK}" text-anchor="middle" transform="rotate(-90 {left - 70} '
+        f'{(top + bottom) / 2})">Precision</text>'
+    )
+    # the default's recall at 0.3, and each EASI curve's precision there
+    ref_r, ref_p = curves["easi:seam_wbf"]["at_conf"]
+
+    zoom_p = curves["easi:seam_wbf+zoom1280"]["p_at_default_recall"]
+    out.append(
+        f'<path d="M{px(ref_r):.1f} {top}V{bottom}" stroke="{MUTED}" stroke-width="2" '
+        f'stroke-dasharray="6 6"/>'
+    )
+    for method, _label, color, width, dash in PR_CURVES:
+        pts = [(r, p) for r, p in curves[method]["points"] if x_lo <= r <= x_hi]
+        path = "M" + "L".join(f"{px(r):.1f} {py(p):.1f}" for r, p in pts)
+        dashed = f' stroke-dasharray="{dash}"' if dash else ""
+        out.append(
+            f'<path d="{path}" fill="none" stroke="{color}" stroke-width="{width}" '
+            f'stroke-linejoin="round" stroke-linecap="round"{dashed}/>'
+        )
+    for method, _label, color, _width, _dash in PR_CURVES:  # dots on top of every line
+        r, p = curves[method]["at_conf"]
+        out.append(
+            f'<circle cx="{px(r):.1f}" cy="{py(p):.1f}" r="8" fill="#ffffff" stroke="{color}" '
+            f'stroke-width="4"/>'
+        )
+    for p, color in ((zoom_p, BLUE), (ref_p, LIGHT_BLUE)):
+        out.append(f'<circle cx="{px(ref_r):.1f}" cy="{py(p):.1f}" r="6" fill="{color}"/>')
+    # callout in the empty space above the curves, right of the dashed line
+    cx, cy = px(ref_r) + 18, top + 8
+    out.append(
+        f'<rect x="{cx}" y="{cy}" width="360" height="112" rx="12" fill="{CARD}" '
+        f'stroke="{BORDER}"/>'
+        f'<text x="{cx + 18}" y="{cy + 30}" font-size="16" fill="{MUTED}">'
+        f"At the default's recall at conf 0.3 ({ref_r:.3f})</text>"
+        f'<text x="{cx + 18}" y="{cy + 62}" font-size="19" font-weight="800" fill="{BLUE}">'
+        f"EASI + zoom 1280: precision {zoom_p:.3f}</text>"
+        f'<text x="{cx + 18}" y="{cy + 92}" font-size="19" font-weight="700" fill="{INK}">'
+        f"EASI default: precision {ref_p:.3f}</text>"
+    )
+    # legend, two columns
+    ly = bottom + 100
+    for i, (_method, label, color, width, dash) in enumerate(PR_CURVES):
+        x, y = 36 + (i % 2) * 580, ly + (i // 2) * 34
+        dashed = f' stroke-dasharray="{dash}"' if dash else ""
+        out.append(
+            f'<path d="M{x} {y}H{x + 44}" stroke="{color}" stroke-width="{max(width, 4)}" '
+            f'stroke-linecap="round"{dashed}/>'
+            f'<text x="{x + 58}" y="{y + 6}" font-size="17" font-weight="600" '
+            f'fill="{INK}">{label}</text>'
+        )
+    y = ly + 34 * 2
+    out.append(
+        f'<circle cx="{616 + 22}" cy="{y}" r="8" fill="#ffffff" stroke="{MUTED}" '
+        f'stroke-width="4"/><text x="{616 + 58}" y="{y + 6}" font-size="17" font-weight="600" '
+        f'fill="{INK}">Confidence 0.3</text>'
+    )
+    facts = (
+        ("Model", "Fine-tuned yolo11s"),
+        ("Tiles", "640 px"),
+        ("Precision", "FP16"),
+        ("Data", "VisDrone test-dev, 1610 images"),
+        ("Match", "IoU 0.5"),
+        ("Code", "v0.1 release"),
+    )
+    y += 36
+    out.append(_fact_boxes(facts, 36, y, 1128))
+    return _chart_svg(
+        y + 62 + 30,
+        "Precision at the same recall",
+        "Each curve sweeps the confidence threshold. Higher curve = fewer false boxes "
+        "for the same objects found.",
+        f"Precision-recall curves, VisDrone test-dev: at the default's recall {ref_r:.3f}, "
+        f"EASI default precision {ref_p:.3f}, EASI + zoom 1280 {zoom_p:.3f}",
+        "",
+        "".join(out),
+    )
+
+
 # Median milliseconds per stage of EASI on one 4K frame: yolo11n, FP16, 640 px tiles, batch 16,
 # RTX 3090 (the v0.1 release run, bench_runs/rc14_merged/speed/speed-cuda-2026-11-23T123035+0000
 # .json, the run behind the headline rows). Stage medians need not add up to the frame median.
@@ -3250,6 +3387,236 @@ def pipeline_detail_svg() -> str:
     )
 
 
+# Wrong boxes for the same correct boxes: each setting at its own threshold that reaches the EASI
+# default's recall at conf 0.3 (counts from docs/benchmarks/pr-curves-<split>.json).
+WRONG_ROWS = [  # (method, label, colour)
+    ("easi:seam_wbf", "EASI default", BLUE),
+    ("easi:seam_wbf+zoom1280", "EASI + zoom 1280", BLUE),
+    ("easi:seam_wbf+zoom1280+full1280+ml", "EASI zoom + full pass + multi-label", BLUE),
+    ("ultralytics-tile:iou0.5", "Ultralytics tile, NMS IoU 0.5", COLORS["Ultralytics tile"]),
+    ("ultralytics-tile", "Ultralytics tile", COLORS["Ultralytics tile"]),
+    ("supervision", "supervision / obss/sahi NMS-IoU", COLORS["supervision"]),
+]
+
+
+def wrong_boxes_svg() -> str | None:
+    """Wrong boxes per 100 correct ones at the default's recall, test-dev (thick bar) and val
+    (thin bar), one scale from zero; the EASI default is the reference."""
+    import json
+
+    data = {}
+    for split in ("test-dev", "val"):
+        path = PR_JSON.with_name(f"pr-curves-{split}.json")
+        if not path.exists():
+            return None
+        data[split] = json.loads(path.read_text(encoding="utf-8"))
+
+    def per_100(split, method):
+        at = data[split]["curves"].get(method, {}).get("at_default_recall")
+        return None if not at else 100 * at["wrong"] / at["correct"]
+
+    rows = [(m, label, colour, per_100("test-dev", m), per_100("val", m))
+            for m, label, colour in WRONG_ROWS]  # fmt: skip
+    ref = rows[0][3:]
+
+    def change(value, base, first):
+        if value is None:
+            return "never reaches it"
+        return "reference" if first else f"{100 * (value / base - 1):+.0f}%"
+
+    x0, top, row_h, full = 430, 132, 86, 560
+    scale = full / max(v for row in rows for v in row[3:] if v is not None)
+    out = [
+        f'<text x="1164" y="112" font-size="16" fill="{MUTED}" text-anchor="end">'
+        "test-dev / val</text>"
+    ]
+    for k, (_method, label, colour, td, va) in enumerate(rows):
+        y, ours = top + k * row_h, colour == BLUE
+        if k == 1:
+            out.append(
+                f'<rect x="20" y="{y}" width="1160" height="{row_h - 6}" rx="16" '
+                f'fill="{LAVENDER}"/>'
+            )
+        out.append(
+            f'<text x="36" y="{y + 48}" font-size="{22 if k == 1 else 19}" '
+            f'font-weight="{800 if k == 1 else 600}" fill="{INK}">{label}</text>'
+        )
+        for value, dy, h, opacity in ((td, 16, 28, 1.0), (va, 50, 14, 0.5)):
+            out.append(_bar(x0, y + dy, full, h, "#dfe3ea", 0.55))
+            if value is not None:
+                out.append(_bar(x0, y + dy, value * scale, h, colour, opacity))
+
+        out.append(
+            f'<text x="1164" y="{y + 40}" font-size="{30 if k == 1 else 24}" font-weight="800" '
+            f'fill="{BLUE if ours else INK}" text-anchor="end">'
+            f'{td:.1f} <tspan font-size="17" font-weight="600" fill="{MUTED}">'
+            f"{change(td, ref[0], k == 0)}</tspan></text>"
+            f'<text x="1164" y="{y + 66}" font-size="17" fill="{MUTED}" text-anchor="end">'
+            f"{'-' if va is None else f'{va:.1f}'} {change(va, ref[1], k == 0)}</text>"
+        )
+    foot = top + row_h * len(rows) + 14
+    out.append(f'<path d="M36 {foot}H1164" stroke="{BORDER}"/>')
+    legend_y = foot + 36
+    td_at = data["test-dev"]["curves"][rows[0][0]]["at_default_recall"]
+    out.append(
+        _bar(36, legend_y - 9, 40, 18, "#8fa0bd")
+        + f'<text x="88" y="{legend_y + 6}" font-size="17" font-weight="600" fill="{INK}">'
+        "test-dev (thick bar)</text>"
+        + _bar(268, legend_y - 5.5, 40, 11, "#8fa0bd", 0.5)
+        + f'<text x="320" y="{legend_y + 6}" font-size="17" font-weight="600" fill="{INK}">'
+        "val (thin bar)</text>"
+        + f'<text x="1164" y="{legend_y + 6}" font-size="16" fill="{MUTED}" text-anchor="end">'
+        f"Each setting at the threshold where it finds as many correct boxes as the default "
+        f"(test-dev: {td_at['correct']:,})</text>"
+    )
+    facts = (
+        ("Model", "Fine-tuned yolo11s"),
+        ("Tiles", "640 px"),
+        ("Precision", "FP16"),
+        ("Data", "VisDrone test-dev + val"),
+        ("Match", "IoU 0.5, wrong class = wrong"),
+        ("Code", "v0.1 release"),
+    )
+    y = legend_y + 34
+    out.append(_fact_boxes(facts, 36, y, 1128))
+    return _chart_svg(
+        y + 62 + 30,
+        "Wrong boxes at the same recall",
+        "Wrong boxes per 100 correct ones, lower is better.",
+        "Wrong boxes per 100 correct ones at the EASI default's recall, test-dev and val: "
+        + "; ".join(
+            f"{label} {'-' if td is None else f'{td:.1f}'} and {'-' if va is None else f'{va:.1f}'}"
+            for _m, label, _c, td, va in rows
+        ),
+        "",
+        "".join(out),
+    )
+
+
+# AP against tile overlap for the fine-tuned yolo11s (docs/benchmarks/overlap-study/*.json,
+# written by benchmarks/overlap_study.py): one line per merge, EASI is the default with the join.
+OVERLAP_DIR = ROOT / "docs" / "benchmarks" / "overlap-study"
+OVERLAP_LINES = [  # (variant, label, colour, stroke width)
+    ("nms", "Tiled NMS", COLORS["supervision"], 2.5),
+    ("ultralytics-merge@0.5", "Ultralytics merge_tiles", COLORS["Ultralytics tile"], 2.5),
+    ("gate-nojoin", "EASI without the seam join", "#7c8aa5", 2.5),
+    ("v0.1.1-default", "EASI", BLUE, 4.5),
+]
+
+
+def overlap_svg() -> str | None:
+    """AP (x100) against tile overlap, VisDrone val and test-dev, one panel each."""
+    import json
+
+    runs: dict[tuple[str, float], dict] = {}
+    for path in sorted(OVERLAP_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data["model"] == "yolo11s-visdrone-tiles.pt" and data["dataset"] == "visdrone10":
+            runs[(data["split"], round(data["overlap"], 2))] = data["metrics"]
+    if not runs:
+        return None
+    steps = [0.2, 0.1, 0.05, 0.0]
+    panels = []
+    for split, title in (("val", "VisDrone val"), ("test-dev", "VisDrone test-dev")):
+        have = [o for o in steps if (split, o) in runs]
+        panels.append((split, title, have))
+    body, px, pw, top, ph = [], (60, 660), 480, 150, 330
+
+    def x_of(panel: int, overlap: float) -> float:
+        return px[panel] + pw * steps.index(overlap) / (len(steps) - 1)
+
+    for k, (split, title, have) in enumerate(panels):
+        values = [runs[(split, o)][v]["AP"] * 100 for o in have for v, *_ in OVERLAP_LINES]
+        lo, hi = math.floor(min(values) * 2) / 2 - 0.5, math.ceil(max(values) * 2) / 2 + 0.5
+
+        def y_of(v: float, lo=lo, hi=hi) -> float:
+            return top + ph * (1 - (v - lo) / (hi - lo))
+
+        body.append(
+            f'<text x="{px[k]}" y="{top - 24}" font-size="20" font-weight="800" '
+            f'fill="{INK}">{title}</text>'
+        )
+        tick = lo
+        while tick <= hi + 1e-9:
+            y = y_of(tick)
+            body.append(
+                f'<path d="M{px[k]} {y:.1f}H{px[k] + pw}" stroke="{GRID}"/>'
+                f'<text x="{px[k] - 10}" y="{y + 5:.1f}" font-size="15" fill="{MUTED}" '
+                f'text-anchor="end">{tick:.1f}</text>'
+            )
+            tick += 1.0
+        for o in have:
+            body.append(
+                f'<text x="{x_of(k, o):.1f}" y="{top + ph + 28}" font-size="16" fill="{MUTED}" '
+                f'text-anchor="middle">{o * 100:g}%</text>'
+            )
+        ends = []
+        for variant, _label, colour, width in OVERLAP_LINES:
+            pts = [(x_of(k, o), y_of(runs[(split, o)][variant]["AP"] * 100)) for o in have]
+            body.append(
+                f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="none" '
+                f'stroke="{colour}" stroke-width="{width}" stroke-linejoin="round"/>'
+            )
+            for x, y in pts:
+                body.append(
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{width + 1.5:.1f}" fill="{colour}"/>'
+                )
+            last_ap = runs[(split, have[-1])][variant]["AP"] * 100
+            ends.append([pts[-1][1], pts[-1][0], colour, last_ap])
+            if variant == "v0.1.1-default":
+                for (x, y), o in zip(pts[:-1], have, strict=False):
+                    value = runs[(split, o)][variant]["AP"] * 100
+                    body.append(
+                        f'<text x="{x:.1f}" y="{y - 14:.1f}" font-size="15" font-weight="700" '
+                        f'fill="{colour}" text-anchor="middle">{value:.1f}</text>'
+                    )
+        ends.sort()
+        for i in range(1, len(ends)):  # keep the end labels 17 px apart
+            ends[i][0] = max(ends[i][0], ends[i - 1][0] + 17)
+        for y, x, colour, value in ends:
+            body.append(
+                f'<text x="{x + 12:.1f}" y="{y + 5:.1f}" font-size="15" font-weight="700" '
+                f'fill="{colour}">{value:.1f}</text>'
+            )
+    legend_y = top + ph + 78
+    x = 36
+    for _v, label, colour, width in OVERLAP_LINES:
+        body.append(
+            f'<path d="M{x} {legend_y}h34" stroke="{colour}" stroke-width="{width}"/>'
+            f'<text x="{x + 44}" y="{legend_y + 5}" font-size="16" font-weight="600" '
+            f'fill="{INK}">{label}</text>'
+        )
+        x += 44 + 9 * len(label) + 34
+    facts = (
+        ("Model", "Fine-tuned yolo11s"),
+        ("Tiles", "640 px"),
+        ("Axis", "Tile overlap, equal steps"),
+        ("Metric", "COCO AP x100"),
+        ("Data", "VisDrone val 548, test-dev 1,610"),
+    )
+    y = legend_y + 28
+    body.append(_fact_boxes(facts, 36, y, 1128))
+    label = (
+        "AP against tile overlap, fine-tuned yolo11s on VisDrone val: "
+        + "; ".join(
+            f"{lab} "
+            + ", ".join(
+                f"{runs[('val', o)][v]['AP'] * 100:.1f}" for o in steps if ("val", o) in runs
+            )
+            for v, lab, *_ in OVERLAP_LINES
+        )
+        + " at 20%, 10%, 5% and 0% overlap"
+    )
+    return _chart_svg(
+        y + 62 + 30,
+        "AP as the tile overlap shrinks",
+        "Higher is better. Less overlap means fewer tiles to run.",
+        label,
+        "",
+        "".join(body),
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ASSETS, help="output directory")
@@ -3274,6 +3641,21 @@ def main() -> int:
     else:
         print(f"skipping speed chart: {RESULTS.relative_to(ROOT)} not found")
     _write_text(out / "accuracy-modes.svg", ladder_chart_svg())
+    pr = pr_curve_svg()
+    if pr is None:
+        print(f"skipping PR curves: {PR_JSON.relative_to(ROOT)} not found")
+    else:
+        _write_text(out / "pr-curves.svg", pr)
+    wrong = wrong_boxes_svg()
+    if wrong is None:
+        print("skipping wrong-boxes chart: docs/benchmarks/pr-curves-*.json not found")
+    else:
+        _write_text(out / "wrong-boxes.svg", wrong)
+    overlap = overlap_svg()
+    if overlap is None:
+        print("skipping overlap chart: docs/benchmarks/overlap-study/*.json not found")
+    else:
+        _write_text(out / "overlap-ap.svg", overlap)
     _write_text(out / "gpu-pipeline.svg", pipeline_svg())
     _write_text(out / "pipeline-detail.svg", pipeline_detail_svg())
     _write_text(out / "works-with.svg", works_with_svg())

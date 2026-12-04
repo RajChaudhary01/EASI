@@ -485,6 +485,32 @@ def seam_ground_truth(gt: dict[str, Any], windows: dict[int, Any]) -> tuple[dict
     return {**gt, "annotations": annotations}, kept
 
 
+def _safe_name(text: str) -> str:
+    return "".join(c if c.isalnum() or c in "-_.+" else "_" for c in text)
+
+
+def save_detections(path: Path, detections: list[dict[str, Any]]) -> None:
+    """Write COCO detections as gzipped JSON rows ``[image_id, category_id, x, y, w, h,
+    score]`` (``load_detections`` reads them back)."""
+    import gzip
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [[int(d["image_id"]), int(d["category_id"]), *(float(v) for v in d["bbox"]),
+             float(d["score"])] for d in detections]  # fmt: skip
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(rows, f)
+
+
+def load_detections(path: Path) -> list[dict[str, Any]]:
+    """Read detections written by ``save_detections``."""
+    import gzip
+
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        rows = json.load(f)
+    return [{"image_id": int(r[0]), "category_id": int(r[1]), "bbox": [float(v) for v in r[2:6]],
+             "score": float(r[6])} for r in rows]  # fmt: skip
+
+
 DEPLOY_CONF = 0.3
 """Operating point for the deployment metrics: obss/sahi's default confidence threshold."""
 
@@ -661,6 +687,11 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     )  # fmt: skip
     common.add_network_switches(parser)
     parser.add_argument("--out", type=Path, default=common.REPO / "benchmarks" / "results")
+    parser.add_argument(
+        "--save-detections", type=Path, default=None, metavar="DIR",
+        help="also write each method's COCO detections to DIR/<method>.json.gz, so the run can "
+        "be re-scored (benchmarks/operating_points.py) without running the models again",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     switches = common.apply_network_switches(args)
 
@@ -723,6 +754,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             continue
         synchronize(device)
         seconds = (time.perf_counter() - start) / len(images)
+        if args.save_detections is not None:
+            save_detections(args.save_detections / f"{_safe_name(method)}.json.gz", detections)
         metrics = evaluate(gt, detections)
         metrics["seamAP"] = evaluate(seam_gt, detections)["AP"]
         if args.by_frame_size:
