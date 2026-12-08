@@ -135,7 +135,8 @@ import easi
 
 det = easi.predict("drone_4k.jpg", "yolo11n.pt")  # CUDA → MPS → CPU
 det.boxes, det.scores, det.labels, det.names
-det.to_supervision()  # or det.to_coco(image_id=1)
+det.to_coco(image_id=1)
+# det.to_supervision()  # needs: pip install "easi-cv[supervision]"
 ```
 
 `model` can be Ultralytics weights or exports (`"yolo11n.pt"`, `"rtdetr-l.pt"`,

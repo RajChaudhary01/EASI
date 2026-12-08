@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+- A missing `ultralytics`, `transformers` or `supervision` package now gives an error that names
+  the extra to install, for example `pip install "easi-cv[ultralytics]"`. It is still a
+  `ModuleNotFoundError`.
+
 ## 0.1.1 (2026-12-04)
 
 Small fixes, the documentation site and new benchmarks. The 0.1.0 results table is unchanged. One

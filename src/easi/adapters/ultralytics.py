@@ -14,6 +14,7 @@ import torch
 import torch.nn.functional as F
 import torchvision
 
+from easi._optional import needs_extra
 from easi.slicing import FlatPrediction, SlicePrediction, flatten_predictions
 
 # Compiled output is accepted when at most this share of values differs from eager by more
@@ -101,7 +102,8 @@ class UltralyticsAdapter:
         compile: bool | Literal["auto"] = "auto",
     ) -> None:
         if isinstance(model, str):
-            from ultralytics import RTDETR, YOLO
+            with needs_extra("ultralytics", "ultralytics"):
+                from ultralytics import RTDETR, YOLO
 
             # the same choice as easi.predict: RT-DETR weights are loaded as RTDETR
             model = (RTDETR if "rtdetr" in model.lower() else YOLO)(model)
@@ -427,7 +429,8 @@ def export_tensorrt(
     dynamic: bool = False,
 ) -> str:
     """Export an Ultralytics YOLO model to a TensorRT engine and return its file path."""
-    from ultralytics import YOLO
+    with needs_extra("ultralytics", "ultralytics"):
+        from ultralytics import YOLO
 
     return str(YOLO(model).export(format="engine", batch=batch, half=half, imgsz=imgsz,
                                   device=device, dynamic=dynamic))  # fmt: skip

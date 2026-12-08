@@ -8,6 +8,8 @@ from typing import Any
 
 import torch
 
+from easi._optional import needs_extra
+
 
 @dataclass(frozen=True)
 class Detections:
@@ -72,9 +74,10 @@ class Detections:
         ]
 
     def to_supervision(self, class_names: Mapping[int, str] | None = None) -> Any:
-        """Convert to ``supervision.Detections`` (requires ``pip install supervision``);
+        """Convert to ``supervision.Detections`` (requires ``pip install "easi-cv[supervision]"``);
         ``class_names`` defaults to :attr:`names`."""
-        import supervision as sv
+        with needs_extra("supervision", "supervision"):
+            import supervision as sv
 
         class_names = class_names if class_names is not None else self.names
         class_id = self.labels.detach().cpu().numpy()

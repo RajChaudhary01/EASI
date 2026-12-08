@@ -7,6 +7,7 @@ from typing import Any, Literal
 import torch
 import torch.nn.functional as F
 
+from easi._optional import needs_extra
 from easi.adapters.base import half_precision
 from easi.slicing import SlicePrediction
 
@@ -16,7 +17,8 @@ _SIGMOID_PREFIXES = ("RTDetr", "RfDetr", "ConditionalDetr", "DeformableDetr", "D
 
 def load_detector(model_id: str, revision: str | None = None) -> Any:
     """Load a Hugging Face detection model, dropping null config fields if validation fails."""
-    from transformers import AutoConfig, AutoModelForObjectDetection, PretrainedConfig
+    with needs_extra("transformers", "transformers"):
+        from transformers import AutoConfig, AutoModelForObjectDetection, PretrainedConfig
 
     try:
         return AutoModelForObjectDetection.from_pretrained(model_id, revision=revision)
@@ -90,7 +92,8 @@ class HuggingFaceAdapter:
         half: bool = False,
     ) -> None:
         if isinstance(model, str):
-            from transformers import AutoImageProcessor
+            with needs_extra("transformers", "transformers"):
+                from transformers import AutoImageProcessor
 
             processor = processor or AutoImageProcessor.from_pretrained(model, revision=revision)
             model = load_detector(model, revision)
